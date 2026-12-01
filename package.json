@@ -1,7 +1,7 @@
 {
   "name": "caderno-local",
   "productName": "Caderno Local",
-  "version": "1.5.6",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "description": "Organizador pessoal offline para rotina, projetos, registros e finanças.",
@@ -26,6 +26,7 @@
       "signExecutable": false
     },
     "nsis": {
+      "include": "desktop/installer.nsh",
       "artifactName": "Caderno-Local-Windows-x64.exe",
       "oneClick": false,
       "perMachine": false,

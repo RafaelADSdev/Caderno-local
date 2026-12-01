@@ -1,11 +1,17 @@
-const { app, BrowserWindow, protocol, session, shell } = require('electron');
-const { readFile } = require('node:fs/promises');
+const { app, BrowserWindow, dialog, protocol, session, shell } = require('electron');
+const { readFile, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 
 const scheme = 'caderno';
 const host = 'app';
 const entry = `${scheme}://${host}/index.html`;
-const accountLogin = 'https://caderno.srv1113578.stayx.cloud/login';
+const accountOrigin = 'https://caderno.srv1113578.stayx.cloud';
+const accountLogin = '/login?platform=windows';
+const accountFinish = '/auth/windows/finish';
+const accountPages = new Set(['/', '/login', '/cadastro', '/recuperar-senha', '/nova-senha', '/confirmar-email', '/sobre-dados', '/criar-senha', '/inicio']);
+const netFilter = { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] };
+const browserQuery = /^\?flow=[A-Za-z0-9_-]{43}$/;
+const returnLink = /^cadernolocal:\/\/auth\/complete\?grant=([A-Za-z0-9_-]{43})$/;
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
@@ -38,11 +44,18 @@ async function serveAsset(request) {
   }
 }
 
-function openWindow() {
+let activeWindow;
+let accountWindow;
+let accountSession;
+let switchingToAccount;
+let switchingToLocal;
+let completingLogin;
+
+function createWindow(webPreferences) {
+  const bounds = activeWindow?.getBounds() ?? { width: 1200, height: 820 };
   const window = new BrowserWindow({
+    ...bounds,
     title: 'Caderno Local',
-    width: 1200,
-    height: 820,
     minWidth: 380,
     minHeight: 560,
     show: false,
@@ -50,50 +63,190 @@ function openWindow() {
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      ...webPreferences,
     },
   });
 
   window.removeMenu();
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.on('closed', () => {
+    if (activeWindow === window) activeWindow = undefined;
+    if (accountWindow === window) accountWindow = undefined;
+  });
+  return window;
+}
+
+function showWindow(window) {
+  const previous = activeWindow;
+  activeWindow = window;
+  if (previous?.isMaximized()) window.maximize();
+  window.show();
+  if (window.isMinimized()) window.restore();
+  window.focus();
+  if (previous && previous !== window) previous.destroy();
+}
+
+function modeFile() {
+  return path.join(app.getPath('userData'), 'workspace-mode');
+}
+
+async function rememberMode(mode) {
+  try { await writeFile(modeFile(), mode); } catch { /* A new launch can still open the local workspace. */ }
+}
+
+async function loadLocal({ cancelLogin = false } = {}) {
+  if (activeWindow && activeWindow !== accountWindow) return;
+  if (cancelLogin) {
+    try { await accountSession.cookies.remove(accountOrigin + accountFinish, 'caderno_windows'); } catch { /* The local caderno is still available. */ }
+  }
+  const window = createWindow({ preload: path.join(__dirname, 'preload.cjs') });
+  window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
+  window.webContents.on('will-redirect', (event) => event.preventDefault());
   window.webContents.ipc.handle('caderno:open-online-account', async ({ senderFrame }) => {
-    if (senderFrame !== window.webContents.mainFrame || senderFrame.url !== entry) return false;
+    if (!senderFrame || senderFrame !== window.webContents.mainFrame || senderFrame.url !== entry) return false;
+    return openAccount();
+  });
+  try {
+    await window.loadURL(entry);
+    showWindow(window);
+    await rememberMode('local');
+  } catch {
+    if (!window.isDestroyed()) window.destroy();
+    if (!activeWindow) {
+      dialog.showErrorBox('Caderno Local', 'Não foi possível abrir o caderno local.');
+      app.exit(1);
+    }
+  }
+}
+
+function openLocal(options) {
+  switchingToLocal ??= loadLocal(options).finally(() => { switchingToLocal = undefined; });
+  return switchingToLocal;
+}
+
+async function openGoogleInBrowser(window, address) {
+  try {
+    await shell.openExternal(address.href);
+  } catch {
+    if (!window.isDestroyed()) await dialog.showMessageBox(window, {
+      type: 'error', title: 'Caderno Local', message: 'Não foi possível abrir o navegador. Tente entrar com o Google novamente.',
+    });
+  }
+}
+
+function handleAccountNavigation(window, event) {
+  const address = URL.parse(event.url);
+  if (!event.isMainFrame || address?.origin !== accountOrigin || address.username || address.password) {
+    event.preventDefault();
+    return;
+  }
+  if (accountPages.has(address.pathname)) return;
+  event.preventDefault();
+  if (address.hash) return;
+  if (address.pathname === '/auth/windows/browser' && browserQuery.test(address.search)) {
+    void openGoogleInBrowser(window, address);
+  } else if (address.pathname === '/auth/windows/local' && !address.search) {
+    void openLocal({ cancelLogin: true });
+  }
+}
+
+async function loadAccount(route) {
+  const window = accountWindow ?? createWindow({ session: accountSession });
+  if (!accountWindow) {
+    accountWindow = window;
+    window.webContents.setUserAgent(window.webContents.getUserAgent() + ' CadernoLocalWindows');
+    const handleNavigation = (event) => handleAccountNavigation(window, event);
+    window.webContents.on('will-frame-navigate', handleNavigation);
+    window.webContents.on('will-redirect', handleNavigation);
+  }
+  try {
+    await window.loadURL(accountOrigin + route);
+    showWindow(window);
+    await rememberMode('account');
+    return true;
+  } catch {
+    if (!window.isDestroyed() && activeWindow !== window) window.destroy();
+    return false;
+  }
+}
+
+function openAccount(route) {
+  async function showAccount() {
+    await switchingToLocal;
     try {
-      await shell.openExternal(accountLogin);
-      return true;
+      const page = route ?? (await hasAccountCookie('caderno_session') ? '/inicio' : accountLogin);
+      return await loadAccount(page);
     } catch {
       return false;
     }
-  });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event) => event.preventDefault());
-  window.once('ready-to-show', () => window.show());
-  window.loadURL(entry).catch((error) => {
-    console.error('Falha ao iniciar o Caderno Local.', error);
-    app.exit(1);
-  });
+  }
+  switchingToAccount ??= showAccount().finally(() => { switchingToAccount = undefined; });
+  return switchingToAccount;
+}
+
+async function hasAccountCookie(name, route = '/') {
+  return (await accountSession.cookies.get({ url: accountOrigin + route, name })).length > 0;
+}
+
+async function completeAccount(argv) {
+  const link = argv.map((argument) => returnLink.exec(argument)).find(Boolean);
+  if (!link || completingLogin) return false;
+  completingLogin = true;
+  try {
+    await switchingToLocal;
+    if (!await hasAccountCookie('caderno_windows', accountFinish)) return false;
+    await switchingToAccount;
+    const signedIn = await openAccount(accountFinish + '?grant=' + link[1]);
+    if (!signedIn && accountWindow === activeWindow && activeWindow) {
+      await openLocal();
+      if (activeWindow) await dialog.showMessageBox(activeWindow, {
+        type: 'error', title: 'Caderno Local', message: 'Não foi possível concluir o acesso. Entre na sua conta novamente quando a conexão voltar.',
+      });
+    }
+    return signedIn;
+  } catch {
+    return false;
+  } finally {
+    completingLogin = false;
+  }
+}
+
+async function startWorkspace() {
+  if (await completeAccount(process.argv)) return;
+  try {
+    const mode = await readFile(modeFile(), 'utf8');
+    if (mode === 'account' && await hasAccountCookie('caderno_session') && await openAccount('/inicio')) return;
+  } catch { /* A missing mode file is normal on the first launch. */ }
+  await openLocal();
 }
 
 if (app.requestSingleInstanceLock()) {
   app.setAppUserModelId('br.app.cadernolocal');
-  app.on('second-instance', () => {
-    const [window] = BrowserWindow.getAllWindows();
-    if (window) {
-      if (window.isMinimized()) window.restore();
-      window.focus();
-    }
-  });
-  app.whenReady().then(() => {
+  const start = app.whenReady().then(() => {
     protocol.handle(scheme, serveAsset);
-    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_details, callback) => {
-      callback({ cancel: true });
-    });
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-    openWindow();
+    accountSession = session.fromPartition('persist:caderno-account');
+    for (const workspaceSession of [session.defaultSession, accountSession]) {
+      workspaceSession.setPermissionCheckHandler(() => false);
+      workspaceSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+      workspaceSession.webRequest.onBeforeRequest(netFilter, ({ url }, callback) => {
+        callback({ cancel: workspaceSession !== accountSession || URL.parse(url)?.origin !== accountOrigin });
+      });
+    }
+    return startWorkspace();
   });
-  app.on('window-all-closed', () => app.quit());
+  app.on('second-instance', async (_event, argv) => {
+    await start;
+    if (await completeAccount(argv)) return;
+    if (activeWindow?.isMinimized()) activeWindow.restore();
+    activeWindow?.focus();
+  });
+  app.on('window-all-closed', async () => {
+    await start;
+    if (!activeWindow) app.quit();
+  });
 } else {
   app.quit();
 }

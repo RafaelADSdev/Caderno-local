@@ -1,6 +1,6 @@
 # Caderno Local
 
-Organizador pessoal para web, Windows e Android. Na web, os registros são vinculados à conta no servidor do Caderno. Os aplicativos instalados usam a mesma interface e guardam os registros no aparelho. O menu **Módulos** lista as 25 áreas e permite ocultar as que você não usa. No celular, a barra inferior reúne os atalhos principais e o Kanban mostra as etapas em abas.
+Organizador pessoal para web, Windows e Android. Os registros de uma conta ficam no servidor do Caderno e aparecem nos aparelhos conectados a ela. O modo local dos aplicativos guarda os registros no próprio aparelho. O menu **Módulos** lista as 25 áreas e permite ocultar as que você não usa. No celular, a barra inferior reúne os atalhos principais e o Kanban mostra as etapas em abas.
 
 ## O que está disponível
 
@@ -32,7 +32,8 @@ Para configurar a versão hospedada, use `.env.example` como modelo. Defina `CAD
 - **Google e Apple na web**. Ative os provedores no Supabase e defina `CADERNO_SUPABASE_URL`, `CADERNO_SUPABASE_PUBLIC_KEY` e `CADERNO_SOCIAL_PROVIDERS`. No Google Cloud, o cliente Web recebe como URI de redirecionamento o gateway do Supabase seguido de `/auth/v1/callback`. No Supabase, permita o retorno à rota `/auth/retorno` do Caderno com o parâmetro `fluxo` (padrão de allowlist `https://seu-caderno.example/auth/retorno\?fluxo=*`). O segredo do cliente fica no Supabase.
 - **Criação de conta**. Com envio de e-mail configurado, o cadastro valida o endereço por um link. Em uma instalação HTTPS com Google e sem envio de e-mail, o botão de cadastro usa o Google para verificar o endereço e oferece a opção de cadastrar uma senha do Caderno para as próximas entradas. A recuperação por e-mail exige a configuração do remetente.
 - **Google no Android**. Compile com `./android/build-apk.ps1 -AccountOrigin https://seu-caderno.example` e abra **Configurações → Conta → Entrar na conta**. O Google autentica no navegador do aparelho. De volta ao Caderno, a primeira sessão mostra a apresentação. A conta hospedada e o modo local têm registros separados. É possível levar registros entre os dois pelo backup.
-- **Conta no Windows**. Use **Configurações → Conta → Entrar pelo navegador** para abrir o Caderno online no navegador padrão. O aplicativo Windows guarda seus próprios registros no computador. Use o backup para transferir registros entre o aplicativo e a conta online.
+- **Google no Windows**. Instale o EXE e abra **Configurações → Conta → Entrar na conta**. O Google autentica no navegador padrão e o link **Abrir o Caderno** devolve a sessão ao aplicativo. Entre com a mesma conta Google no celular para acessar os mesmos registros.
+- **Sincronização**. As alterações são salvas na conta ao editar e aparecem automaticamente nos outros aparelhos quando o Caderno está aberto e conectado. Também é possível pedir uma atualização em **Configurações → Conta → Atualizar registros**. Preferências de aparência e navegação são locais ao aparelho. Registros criados no modo local ficam disponíveis no aparelho e podem ser transferidos pelo backup.
 - **Convite**. Para exigir um código em novos cadastros com senha, defina `CADERNO_INVITATION`.
 
 ## Desenvolvimento

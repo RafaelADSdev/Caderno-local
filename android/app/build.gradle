@@ -27,8 +27,8 @@ android {
         applicationId 'br.app.cadernolocal'
         minSdk 26
         targetSdk 36
-        versionCode 14
-        versionName '1.5.6'
+        versionCode 15
+        versionName '1.6.0'
         buildConfigField 'String', 'CADERNO_ACCOUNT_ORIGIN', '"' + accountOrigin + '"'
         manifestPlaceholders = [accountCallbackEnabled: !accountOrigin.isEmpty()]
     }
