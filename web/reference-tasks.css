@@ -1,0 +1,417 @@
+.reference-tasks, .reference-habits {
+  --task-paper: var(--reference-surface, var(--surface));
+  --task-raised: var(--reference-surface-raised, var(--surface-warm));
+  --task-line: var(--reference-line, var(--edge));
+  --task-text: var(--reference-text, var(--ink));
+  --task-muted: var(--reference-muted, var(--muted));
+  --task-accent: var(--reference-primary, var(--forest));
+  --task-selection: color-mix(in srgb, var(--task-accent) 13%, var(--task-paper));
+  color: var(--task-text);
+}
+
+.reference-tasks .reference-button, .reference-habits .reference-button { gap: 6px; white-space: nowrap; }
+.reference-tasks svg, .reference-habits .reference-button svg { width: 15px; height: 15px; }
+.reference-task-folders, .reference-task-filters, .reference-task-entry, .reference-task-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.reference-task-folders { margin-bottom: 16px; }
+.reference-task-filters { margin-bottom: 20px; }
+.reference-task-entry { gap: 8px; justify-content: space-between; margin-bottom: 20px; }
+
+.reference-task-folders button,
+.reference-task-filter-button,
+.reference-task-select,
+.reference-task-segments button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 33px;
+  padding: 5px 10px;
+  border: 1px solid var(--task-line);
+  border-radius: 8px;
+  background: var(--task-paper);
+  color: var(--task-text);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.reference-task-folders button[aria-pressed="true"], .reference-task-filter-button[aria-pressed="true"] {
+  border-color: var(--task-line);
+  border-radius: 999px;
+  background: var(--task-paper);
+}
+
+.reference-task-folders button:hover, .reference-task-filter-button:hover,
+.reference-task-segments button:hover { background: var(--task-selection); }
+
+.reference-task-folders small {
+  min-width: 17px;
+  padding: 1px 3px;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--task-muted);
+  text-align: center;
+}
+
+.reference-task-folders .reference-task-new-folder,
+.reference-task-filter-button[aria-pressed="false"] { border-color: transparent; background: transparent; }
+.reference-task-select { width: min(118px, 100%); background: transparent; }
+.reference-task-select[data-filter="project"] { width: min(97px, 100%); }
+.reference-task-select svg { flex: none; }
+.reference-task-select select {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.reference-task-search, .reference-task-quick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 10px;
+  border: 1px solid var(--task-line);
+  border-radius: 9px;
+  background: var(--task-paper);
+  color: var(--task-muted);
+}
+
+.reference-task-search { width: min(240px, 100%); min-height: 33px; background: var(--task-selection); }
+.reference-task-quick {
+  flex: 1 1 265px;
+  min-height: 40px;
+  border-style: dashed;
+  background: transparent;
+}
+
+.reference-task-search:focus-within, .reference-task-quick:focus-within { border-color: var(--task-accent); }
+.reference-task-search input, .reference-task-quick input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--task-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.reference-task-search input::placeholder, .reference-task-quick input::placeholder { color: var(--task-muted); opacity: 1; }
+.reference-task-quick button {
+  display: grid;
+  width: 24px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--task-muted);
+}
+.reference-task-quick button:hover { background: var(--task-selection); color: var(--task-text); }
+
+.reference-task-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--task-line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--task-raised) 72%, transparent);
+}
+.reference-task-segments button { min-height: 25px; padding: 3px 8px; border-color: transparent; border-radius: 6px; background: transparent; color: var(--task-muted); }
+.reference-task-segments button[aria-pressed="true"] { border-color: var(--task-line); background: var(--task-paper); color: var(--task-text); }
+.reference-task-entry .reference-task-segments button { padding-inline: 11px; }
+.reference-task-empty { padding: 20px 3px; color: var(--task-muted); font-size: 13px; }
+.reference-task-empty-mobile { display: none; }
+
+.reference-task-group + .reference-task-group { margin-top: 17px; }
+.reference-task-group ul { list-style: none; }
+.reference-task-group h2, .reference-kanban-column h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--task-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.reference-task-group h2 i, .reference-kanban-column h2 i { width: 8px; height: 8px; border-radius: 50%; background: var(--task-stage); }
+.reference-task-group h2 span, .reference-kanban-column h2 span {
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  background: var(--task-paper);
+  color: var(--task-muted);
+  font-size: 11px;
+  text-align: center;
+}
+.reference-task-group, .reference-kanban-column { --task-stage: #9290a3; }
+.reference-tasks [data-stage="1"] { --task-stage: #a681df; }
+.reference-tasks [data-stage="2"] { --task-stage: #627ed4; }
+.reference-tasks [data-stage="3"] { --task-stage: #c08943; }
+.reference-tasks [data-stage="4"] { --task-stage: #5ca482; }
+
+.reference-task-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--task-line);
+  font-size: 13px;
+}
+.reference-task-row:first-child { border-top: 1px solid var(--task-line); }
+.reference-task-row:hover { background: color-mix(in srgb, var(--task-paper) 58%, transparent); }
+.reference-task-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--task-accent); cursor: pointer; }
+.reference-task-title, .reference-task-delete, .reference-task-order-button { padding: 0; border: 0; background: transparent; color: var(--task-text); }
+.reference-task-title { font-size: 13px; text-align: start; overflow-wrap: anywhere; }
+.reference-task-title:hover { text-decoration: underline; }
+.reference-task-row.is-complete .reference-task-title { color: var(--task-muted); text-decoration: line-through; }
+.reference-task-row-actions { display: flex; align-items: center; }
+.reference-task-delete, .reference-task-order-button { display: grid; place-items: center; align-self: center; width: 24px; height: 24px; border-radius: 6px; color: var(--task-muted); }
+:is(.reference-task-delete, .reference-task-order-button):enabled:hover { background: var(--task-selection); color: var(--task-text); }
+.reference-task-order-button:disabled { opacity: .35; }
+.reference-task-meta { color: var(--task-muted); font-size: 11px; }
+.reference-task-meta > * { display: inline-flex; align-items: center; gap: 3px; }
+.reference-task-priority, .reference-task-tag { padding: 2px 6px; border-radius: 7px; background: var(--task-raised); }
+.reference-task-priority[data-priority="Alta"] { background: color-mix(in srgb, var(--task-paper) 86%, #d05159); color: color-mix(in srgb, var(--task-text) 55%, #d05159); }
+.reference-task-priority[data-priority="Baixa"] { background: color-mix(in srgb, var(--task-paper) 88%, #54a684); }
+.reference-task-date.is-overdue { color: color-mix(in srgb, var(--task-text) 48%, #cf4a59); }
+
+.reference-kanban-stage-tabs, .reference-kanban-dots, .reference-kanban-empty-mobile,
+.reference-kanban-drag, .reference-kanban-targets { display: none; }
+.reference-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(235px, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 1px 0 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--task-line) transparent;
+}
+.reference-kanban-column {
+  min-height: clamp(290px, 53vh, 540px);
+  padding: 12px;
+  border: 1px solid var(--task-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--task-paper) 84%, var(--task-stage));
+}
+.reference-kanban-column:hover { border-color: color-mix(in srgb, var(--task-line), var(--task-stage) 22%); }
+.reference-kanban-column.is-drop-target { outline: 2px dashed var(--task-stage); outline-offset: -3px; }
+.reference-kanban-column h2 span { margin-inline-start: auto; }
+.reference-kanban-cards { display: grid; gap: 8px; }
+.reference-kanban-drop { min-height: 57px; padding: 18px 6px; border: 1px dashed color-mix(in srgb, var(--task-line), var(--task-stage) 30%); border-radius: 9px; color: var(--task-muted); font-size: 12px; text-align: center; }
+.reference-kanban-reveal { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--task-line); border-radius: 9px; background: transparent; color: var(--task-accent); font-size: .78rem; }
+.reference-kanban-reveal:hover { background: var(--task-selection); }
+.reference-kanban-card { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--task-line); border-radius: 9px; background: var(--task-paper); cursor: grab; }
+.reference-kanban-card:active { cursor: grabbing; }
+.reference-kanban-card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.reference-kanban-card .reference-task-title { font-weight: 650; }
+.reference-kanban-move { color: var(--task-muted); font-size: 11px; }
+.reference-kanban-move summary { cursor: pointer; }
+.reference-kanban-move select { width: 100%; min-height: 30px; margin-top: 5px; padding: 3px 5px; border: 1px solid var(--task-line); border-radius: 6px; background: var(--task-paper); color: var(--task-text); }
+
+.reference-habits-metrics, .reference-habits-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.reference-habits-metric, .reference-habit-card {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 80px;
+  padding: 13px 14px;
+  border: 1px solid var(--task-line);
+  border-radius: 12px;
+  background: var(--task-paper);
+}
+.reference-habits-metric > span, .reference-habit-card-heading span { color: var(--task-muted); font-size: 12px; }
+.reference-habits-metric strong { font-size: 22px; font-weight: 650; line-height: 1.2; }
+.reference-habits-cards { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--task-line); }
+.reference-habits-cards > .reference-task-empty { grid-column: 1 / -1; }
+.reference-habit-card { gap: 12px; }
+.reference-habit-card-heading, .reference-habit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.reference-habit-card-heading h2 { color: var(--task-text); font-family: inherit; font-size: 15px; font-weight: 650; letter-spacing: 0; overflow-wrap: anywhere; }
+.reference-habit-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+.reference-habit-day { width: 100%; aspect-ratio: 1; border: 1px solid var(--task-line); border-radius: 3px; background: var(--task-raised); }
+.reference-habit-day.is-checked { border-color: transparent; background: var(--record-accent, var(--task-accent)); }
+.reference-habit-actions .button, .reference-habit-actions .delete-button { min-height: 29px; padding: 4px 7px; border-radius: 7px; font-size: 11px; }
+.reference-habit-group {
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: .85rem;
+  border: 1px solid var(--task-line);
+  border-radius: 12px;
+  background: var(--task-paper);
+}
+.reference-habit-group-header { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.reference-habit-group-header > div:first-of-type { flex: 1; min-width: 8rem; }
+.reference-habit-group-header h2 { font-family: inherit; font-size: 1rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.reference-habit-group-header p { color: var(--task-muted); font-size: .78rem; }
+.reference-habit-group-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .7rem; color: var(--record-accent, var(--task-accent)); background: var(--task-raised); }
+.reference-habit-group-icon svg { width: .95rem; height: .95rem; }
+.reference-habit-children { display: grid; gap: .55rem; margin-top: .65rem; }
+
+@media (max-width: 900px) { .reference-habits-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .reference-task-search { flex: 1 1 100%; width: 100%; }
+  .reference-task-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 8px; }
+  .reference-task-row .reference-task-meta { grid-column: 2; }
+  .reference-task-row-actions { grid-column: 3; grid-row: 1 / span 2; }
+  .reference-habits-metric { padding: 10px 8px; }
+  .reference-habits-metric strong { font-size: 19px; }
+  .reference-habits-cards { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 580px) {
+  .reference-tasks .page-heading { align-items: start; flex-direction: column; gap: 16px; }
+  .reference-tasks .view-actions { gap: 8px; }
+  :root #content .reference-tasks .view-actions .reference-button { min-height: 36px; font-size: 16px; }
+  .reference-task-filters { gap: 8px; margin-bottom: 20px; }
+  .reference-task-search { min-height: 36px; background: color-mix(in srgb, var(--task-accent) 5%, transparent); }
+  .reference-task-search input, .reference-task-quick input { font-size: 17px; }
+  .reference-task-quick { flex: 1 1 120px; min-height: 42px; min-width: 0; }
+  .reference-task-quick button { flex: 0 0 22px; }
+  .reference-task-entry { flex-wrap: nowrap; }
+  .reference-task-entry .reference-task-segments { flex: 0 0 auto; flex-wrap: nowrap; }
+  .reference-task-entry .reference-task-segments button { min-width: 32px; padding-inline: 7px; justify-content: center; }
+  .reference-task-order-icon { font-size: 16px; line-height: 1; }
+  .reference-task-order-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .reference-task-filter-button, .reference-task-select, .reference-task-folders button,
+  .reference-tasks .view-actions .reference-task-segments button { min-height: 34px; font-size: 15px; }
+  .reference-task-select { width: auto; }
+  .reference-task-select[data-filter="project"] { width: min(112px, 100%); }
+  .reference-task-select[data-filter="priority"] { width: min(138px, 100%); }
+  .reference-task-select[data-filter="created"] { width: min(139px, 100%); }
+  .reference-task-select select { flex: 1 1 0; text-overflow: ellipsis; }
+  .reference-task-row { min-height: 56px; }
+  .reference-task-delete, .reference-task-order-button { width: 38px; height: 44px; }
+  .reference-task-empty-desktop { display: none; }
+  .reference-task-empty-mobile {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: clamp(42px, 14vw, 84px) 13px 20px;
+    color: var(--task-muted);
+    text-align: center;
+  }
+  .reference-task-empty-mobile strong { color: var(--task-text); font-size: 18px; }
+  .reference-task-empty-mobile p { max-width: 29ch; line-height: 1.45; }
+  .reference-task-empty-icon {
+    display: grid;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    margin-bottom: 11px;
+    border: 1px solid var(--task-line);
+    border-radius: 20px;
+    background: var(--task-paper);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--task-accent) 13%, transparent);
+  }
+  .reference-task-empty-icon svg { width: 21px; height: 21px; }
+  .reference-kanban-stage-tabs {
+    display: flex;
+    gap: 7px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .reference-kanban-stage-tabs::-webkit-scrollbar { display: none; }
+  .reference-kanban-stage-tabs button {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 13px;
+    border: 1px solid var(--task-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--task-muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .reference-kanban-stage-tabs button[aria-pressed="true"] {
+    border-color: var(--task-text);
+    background: var(--task-text);
+    color: var(--task-paper);
+  }
+  .reference-kanban-stage-tabs i { width: 13px; height: 13px; border: 1.5px solid currentColor; border-radius: 50%; }
+  .reference-kanban-stage-tabs [data-stage="0"] i { border-width: 2px; border-style: dotted; }
+  .reference-kanban-stage-tabs :is([data-stage="2"], [data-stage="3"], [data-stage="4"]) i { color: var(--task-stage); }
+  .reference-kanban-stage-tabs button[aria-pressed="true"] i { color: inherit; }
+  .reference-kanban-stage-tabs [data-stage="2"] i { --task-stage: #ba780c; background: linear-gradient(90deg, transparent 52%, currentColor 52%); }
+  .reference-kanban-stage-tabs strong {
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+  }
+  .reference-kanban-dots { display: flex; justify-content: center; align-items: center; height: 25px; }
+  .reference-kanban-dots button {
+    display: grid;
+    width: 11px;
+    height: 25px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .reference-kanban-dots button[aria-pressed="true"] { width: 20px; }
+  .reference-kanban-dots button::before {
+    width: 6px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--task-text) 18%, transparent);
+    content: '';
+  }
+  .reference-kanban-dots button[aria-pressed="true"]::before {
+    width: 17px;
+    background: var(--task-text);
+  }
+  .reference-kanban {
+    display: block;
+    overflow: visible;
+    touch-action: pan-y pinch-zoom;
+  }
+  .reference-kanban-column { min-height: 0; padding: 0; border: 0; background: transparent; }
+  .reference-kanban-column[data-mobile-active="false"], .reference-kanban-column h2,
+  .reference-kanban-drop > span:not(.reference-kanban-empty-mobile) { display: none; }
+  .reference-kanban-drop {
+    display: grid;
+    align-items: center;
+    min-height: 84px;
+    padding: 12px;
+    border-color: var(--task-line);
+    border-radius: 13px;
+    font-size: 14px;
+    text-align: start;
+  }
+  .reference-kanban-drop .reference-kanban-empty-mobile { display: inline; }
+  .reference-kanban-card { gap: 4px; cursor: auto; }
+  .reference-kanban-card .reference-task-title { min-height: 38px; }
+  .reference-kanban-drag { display: grid; flex: 0 0 44px; min-height: 44px; place-items: center; padding: 0; border: 1px solid var(--task-line); border-radius: 8px; background: var(--task-raised); color: var(--task-text); font-size: 18px; touch-action: none; user-select: none; cursor: grab; }
+  .reference-kanban-card[data-touch-dragging] { opacity: .55; }
+  .reference-kanban-targets:not([hidden]) { position: fixed; z-index: 85; inset: auto 12px max(100px, calc(75px + env(safe-area-inset-bottom))) 12px; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--task-line); border-radius: 14px; background: var(--task-paper); color: var(--task-text); box-shadow: 0 12px 32px #15132944; font-size: .82rem; }
+  .reference-kanban-targets > div { display: flex; flex-wrap: wrap; gap: 5px; }
+  .reference-kanban-targets span { display: grid; flex: 1 0 auto; min-height: 36px; place-items: center; padding-inline: 5px; border: 1px solid var(--task-line); border-radius: 8px; }
+  .reference-kanban-targets span[data-active] { background: var(--task-selection); box-shadow: inset 0 0 0 2px var(--task-accent); }
+  .reference-kanban-move summary { min-height: 35px; padding-block: 8px; }
+  .reference-kanban-move select { min-height: 44px; }
+  .reference-habits-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reference-habits-metric:last-child { grid-column: 1 / -1; }
+  .reference-habit-days { grid-template-columns: repeat(28, minmax(0, 1fr)); }
+}

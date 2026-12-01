@@ -1,0 +1,38 @@
+{
+  "name": "caderno-local",
+  "productName": "Caderno Local",
+  "version": "1.5.6",
+  "private": true,
+  "type": "module",
+  "description": "Organizador pessoal offline para rotina, projetos, registros e finanças.",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node --env-file-if-exists=.env server.mjs",
+    "test:accounts": "node --test test/accounts.test.mjs",
+    "build:windows": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.app.cadernolocal",
+    "directories": { "output": "build/windows" },
+    "files": ["desktop/main.cjs", "desktop/preload.cjs", "desktop/icon.png", "web/**/*"],
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "artifactName": "Caderno-Local-Windows-x64.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": ["pt_BR"],
+      "language": "1046"
+    }
+  }
+}

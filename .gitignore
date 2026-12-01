@@ -1,0 +1,7 @@
+node_modules/
+build/
+entregas/
+.local/
+.env
+.env.*
+!.env.example

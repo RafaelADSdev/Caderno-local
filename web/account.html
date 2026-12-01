@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171221">
+  <title>Acesso · Caderno Local</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/account.css">
+  <script src="/chromatic-wave.js" defer></script>
+  <script src="/account.js" defer></script>
+</head>
+<body class="account-body">
+  <main class="access-layout">
+    <aside class="access-scene" aria-label="Apresentação do Caderno Local">
+      <chromatic-wave aria-hidden="true"></chromatic-wave>
+      <header class="access-brand">
+        <a href="/login" aria-label="Caderno Local, acesso"><img class="access-mark" src="/icon.svg" width="40" height="40" alt="">Caderno Local</a>
+      </header>
+      <div class="access-emblem" aria-hidden="true"><img src="/icon.svg" width="132" height="132" alt=""></div>
+      <div class="access-intro">
+        <div class="access-message" aria-live="polite">
+          <p class="access-preview-title"><span id="scene-title">Seu dia</span> <strong id="scene-accent">num lugar só.</strong></p>
+          <p id="scene-description">Tarefas, estudos, treinos, hábitos e finanças em um só espaço.</p>
+        </div>
+        <div class="access-preview-nav" role="group" aria-label="Conheça o Caderno">
+          <button type="button" data-access-preview="overview" aria-pressed="true">Visão geral</button>
+          <button type="button" data-access-preview="routine" aria-pressed="false">Rotina</button>
+          <button type="button" data-access-preview="appearance" aria-pressed="false">Aparência</button>
+        </div>
+      </div>
+    </aside>
+    <section class="access-panel" aria-labelledby="account-title">
+      <div class="access-content">
+        <header class="access-heading"><h1 id="account-title" tabindex="-1">Entrar no Caderno</h1><p id="account-description"></p></header>
+        <div id="account-view"></div>
+        <p class="access-feedback" id="access-feedback" role="status" aria-live="polite" hidden></p>
+        <p class="access-foot" id="access-local" hidden><a href="/auth/android/local">Voltar ao modo offline</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

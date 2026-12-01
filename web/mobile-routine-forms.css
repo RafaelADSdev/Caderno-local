@@ -1,0 +1,178 @@
+:root[data-theme="dark"] { --routine-on-focus: #171323; }
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client) {
+  width: min(31rem, calc(100% - 28px));
+  max-height: min(calc(100dvh - 3.5rem), 52rem);
+  margin: clamp(1.25rem, 5dvh, 3.25rem) auto auto;
+  padding: 0;
+  border-radius: 1.1rem;
+  font-family: inherit;
+  box-shadow: 0 14px 44px #1d173238;
+  scrollbar-width: thin;
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client)::backdrop {
+  background: #21193252;
+  backdrop-filter: blur(3px);
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client) .dialog-form {
+  padding: 1.1rem;
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client) .dialog-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  margin: 0 0 .95rem;
+}
+.dialog .dialog-header:has(.dialog-module-icon) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client) .dialog-header h2 {
+  font-family: inherit;
+  font-size: 1.17rem;
+  line-height: 1.22;
+  color: var(--ink);
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal, .dialog-mobile-client) .dialog-header p {
+  margin-top: .3rem;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.4;
+}
+.dialog-module-icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid var(--edge);
+  border-radius: .85rem;
+  background: var(--surface-soft, var(--paper));
+  color: var(--focus);
+}
+.dialog-module-icon svg { width: 1.05rem; height: 1.05rem; }
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal) .dialog-header .icon-button {
+  align-self: start;
+  min-width: 1.4rem;
+  width: 1.4rem;
+  min-height: 1.4rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal) .dialog-actions {
+  flex-wrap: wrap;
+  padding-top: .75rem;
+  border-top: 1px solid var(--edge);
+  gap: .55rem;
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal) .dialog-actions .button {
+  min-height: 2.3rem;
+  padding: .4rem .75rem;
+}
+.dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal) .dialog-actions .button-secondary {
+  border-color: transparent;
+  background: transparent;
+}
+.routine-editor, .routine-schedule {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.routine-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.routine-editor legend, .routine-group strong, .routine-notes summary { margin-bottom: .35rem; font-weight: 700; }
+.routine-editor .field { min-width: 0; }
+.routine-editor .field :is(input, select, textarea) { min-width: 0; width: 100%; font-size: 16px; }
+.routine-editor .field input[type="checkbox"] { width: auto; }
+.routine-editor small { color: var(--muted); line-height: 1.4; }
+.routine-editor .routine-block, .routine-group, .routine-preview {
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  padding: .8rem;
+}
+.routine-editor fieldset.routine-block { padding: .65rem .8rem .85rem; }
+.routine-block legend { padding-inline: .3rem; color: var(--focus); }
+.routine-presets, .routine-chips, .routine-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.routine-editor .pill, .routine-chips label span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: .32rem .65rem;
+  font-size: .82rem;
+}
+.routine-chips label span {
+  border: 1px solid var(--edge);
+  border-radius: .8rem;
+}
+.routine-chips input:checked + span, .routine-editor .pill[aria-pressed="true"] {
+  background: var(--focus);
+  color: var(--routine-on-focus, white);
+  border-color: var(--focus);
+}
+.routine-chips label, .routine-tile, .routine-areas label, .routine-swatches label { position: relative; cursor: pointer; }
+.routine-chips input, .routine-tile input, .routine-areas input, .routine-swatches input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.routine-editor input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 3px; }
+.routine-block > [data-goal-pane] { margin-top: .75rem; }
+.routine-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.routine-tile span, .routine-areas label span {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  padding: .6rem .3rem;
+  border: 1px solid var(--edge);
+  border-radius: .8rem;
+  text-align: center;
+}
+.routine-tile input:checked + span, .routine-areas input:checked + span {
+  color: var(--focus);
+  border-color: var(--focus);
+  background: color-mix(in srgb, var(--focus), var(--surface) 91%);
+}
+.routine-tile small { font-size: .75rem; }
+.routine-group { display: flex; align-items: start; gap: .55rem; }
+.routine-group input { flex: none; margin-top: .25rem; accent-color: var(--focus); }
+.routine-group small, .routine-preview small { display: block; }
+.routine-swatches label span, .routine-preview-icon {
+  display: grid;
+  place-items: center;
+  background: var(--record-accent, var(--focus));
+  color: white;
+  border-radius: 50%;
+}
+.routine-swatches label span { width: 1.8rem; height: 1.8rem; font-size: 0; }
+.routine-swatches input:checked + span { outline: 2px solid var(--focus); outline-offset: 2px; font-size: .9rem; }
+.routine-preview { display: grid; gap: .55rem; border-style: dashed; }
+.routine-preview > span { font-size: .72rem; color: var(--muted); text-transform: uppercase; }
+.routine-preview > div { display: flex; align-items: center; gap: .65rem; min-width: 0; overflow-wrap: anywhere; }
+.routine-preview-icon { flex: none; width: 2.3rem; height: 2.3rem; font-size: .8rem; font-weight: 700; }
+.routine-areas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .23rem; font-size: .63rem; }
+.routine-areas svg { width: 1.05rem; height: 1.05rem; }
+.routine-deadline { display: grid; gap: .45rem; }
+.routine-progress { display: grid; gap: .45rem; }
+.routine-progress output { float: right; color: var(--focus); }
+.routine-progress input[type="range"] { accent-color: var(--focus); }
+.routine-notes .field { margin-top: .55rem; }
+.record-attachment { width: 100%; max-height: 15rem; object-fit: contain; border-radius: .7rem; }
+.routine-editor [hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .dialog:is(.dialog-mobile-project, .dialog-mobile-transaction, .dialog-mobile-habit, .dialog-mobile-goal)[open] { animation: routine-dialog-in 180ms cubic-bezier(.2,.7,.3,1); }
+  @keyframes routine-dialog-in { from { opacity: 0; transform: translateY(7px) scale(.99); } }
+}

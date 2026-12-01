@@ -1,0 +1,146 @@
+.reference-settings {
+  --settings-paper: var(--reference-surface, var(--surface));
+  --settings-raised: var(--reference-surface-raised, var(--surface-warm));
+  --settings-line: var(--reference-line, var(--edge));
+  --settings-text: var(--reference-text, var(--ink));
+  --settings-muted: var(--reference-muted, var(--muted));
+  --settings-accent: var(--reference-primary, var(--forest));
+  --settings-tint: color-mix(in srgb, var(--settings-paper) 88%, var(--settings-accent));
+  color: var(--settings-text);
+}
+
+.reference-settings-search {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 39px;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-inline: 12px;
+  border: 1px solid var(--settings-line);
+  border-radius: 9px;
+  background: var(--settings-paper);
+  color: var(--settings-muted);
+}
+
+.reference-settings-search:focus-within { border-color: var(--settings-accent); }
+.reference-settings-search svg { width: 16px; height: 16px; }
+.reference-settings-search input {
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--settings-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+.reference-settings-search input::placeholder { color: var(--settings-muted); opacity: 1; }
+.reference-settings-layout { display: grid; grid-template-columns: 192px minmax(0, 1fr); align-items: start; gap: 22px; }
+.reference-settings-menu { display: grid; gap: 3px; }
+.reference-settings-menu button {
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+  gap: 9px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--settings-muted);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: start;
+}
+.reference-settings-menu button:hover { background: var(--settings-tint); color: var(--settings-text); }
+.reference-settings-menu button[aria-current="page"] { border-color: var(--settings-line); background: var(--settings-paper); color: var(--settings-text); }
+.reference-settings-menu svg { width: 17px; height: 17px; }
+.reference-settings-content { display: grid; gap: 13px; }
+.reference-settings-back { display: none; }
+.reference-settings-content h2 { color: var(--settings-text); font: 660 19px/1.3 var(--account-font, Geist), system-ui, sans-serif; letter-spacing: -.02em; }
+.reference-settings-panel { padding: 16px; border: 1px solid var(--settings-line); border-radius: 12px; background: var(--settings-paper); }
+.reference-settings-panel h3 { font-size: 15px; font-weight: 660; }
+.reference-settings-panel p { margin-top: 4px; color: var(--settings-muted); font-size: 13px; line-height: 1.45; }
+.reference-settings-panel-body { margin-top: 13px; }
+.reference-settings-profile { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 16px; }
+.reference-settings-avatar {
+  display: grid;
+  width: 82px;
+  height: 82px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--settings-tint);
+  color: var(--settings-accent);
+  font-size: 27px;
+  font-weight: 660;
+}
+.reference-settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.reference-settings-field { display: grid; gap: 5px; max-width: 100%; color: var(--settings-text); font-size: 12px; font-weight: 650; }
+.reference-settings-field :is(input, select) {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid var(--settings-line);
+  border-radius: 8px;
+  background: var(--settings-raised);
+  color: var(--settings-text);
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.reference-settings-field select { cursor: pointer; }
+.reference-settings-quick-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 7px; margin-bottom: 12px; }
+.reference-settings-quick-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; padding: 7px 9px; border: 1px solid var(--settings-line); border-radius: 8px; background: var(--settings-raised); font-size: .85rem; overflow-wrap: anywhere; cursor: pointer; }
+.reference-settings-quick-option:has(:checked) { background: var(--settings-tint); }
+.reference-settings-quick-option svg { width: 16px; height: 16px; color: var(--settings-accent); }
+.reference-settings-quick-option input { width: 17px; height: 17px; margin: 0; accent-color: var(--settings-accent); cursor: pointer; }
+.reference-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.reference-settings-actions .button-secondary { border-color: var(--settings-line); color: var(--settings-text); }
+.reference-settings-actions .button-secondary:hover { background: var(--settings-tint); }
+.reference-settings-keys { margin: 0; font-size: 13px; }
+.reference-settings-keys div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.reference-settings-keys div + div { border-top: 1px solid var(--settings-line); }
+.reference-settings-keys dd { margin: 0; white-space: nowrap; }
+.reference-settings-keys kbd { padding: 2px 5px; border: 1px solid var(--settings-line); border-radius: 4px; background: var(--settings-raised); color: var(--settings-muted); font-family: inherit; }
+.reference-settings-empty { padding: 9px; color: var(--settings-muted); font-size: 13px; }
+
+@media (max-width: 770px) {
+  .reference-settings-layout { grid-template-columns: 148px minmax(0, 1fr); gap: 14px; }
+  .reference-settings-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 580px) {
+  .reference-settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .reference-settings-menu { gap: 0; overflow: hidden; border: 1px solid var(--settings-line); border-radius: 16px; background: var(--settings-paper); }
+  .reference-settings-menu button {
+    min-height: 52px;
+    padding-inline: 15px;
+    border: 0;
+    border-bottom: 1px solid var(--settings-line);
+    border-radius: 0;
+    color: var(--settings-text);
+    font-size: 1rem;
+  }
+  .reference-settings-menu button:last-child { border-bottom: 0; }
+  .reference-settings-menu button::after { content: "›"; margin-inline-start: auto; color: var(--settings-muted); font-size: 1.22rem; }
+  .reference-settings-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 11px; background: var(--settings-tint); color: var(--settings-accent); }
+  .reference-settings[data-settings-level="detail"]:not(:has(.reference-settings-search:focus-within)) .reference-settings-menu,
+  .reference-settings[data-settings-level="list"] .reference-settings-content,
+  .reference-settings:has(.reference-settings-search:focus-within) .reference-settings-content { display: none; }
+  .reference-settings-back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 5px;
+    min-height: 39px;
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: var(--settings-accent);
+    font: inherit;
+  }
+  .reference-settings-back span { font-size: 1.3em; }
+  .reference-settings-profile { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

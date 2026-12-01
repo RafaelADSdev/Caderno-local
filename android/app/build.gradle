@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application' version '9.1.1'
+}
+
+def accountOrigin = providers.gradleProperty('cadernoAndroidAccountOrigin')
+        .orElse(providers.environmentVariable('CADERNO_ANDROID_ACCOUNT_ORIGIN')).getOrElse('').trim()
+if (!accountOrigin.isEmpty()) {
+    URI origin
+    try {
+        origin = new URI(accountOrigin)
+    } catch (URISyntaxException ignored) {
+        throw new GradleException('Informe uma origem HTTPS válida para a conta do Caderno.')
+    }
+    if (origin.scheme != 'https' || !origin.host || origin.host.equalsIgnoreCase('appassets.androidplatform.net')
+            || origin.rawUserInfo != null || origin.rawQuery != null || origin.rawFragment != null
+            || !(origin.rawPath in ['', '/']) || origin.port == 0 || origin.port > 65535) {
+        throw new GradleException('Use apenas a origem HTTPS do Caderno, com host e porta opcional.')
+    }
+    accountOrigin = "https://${origin.host}${origin.port in [-1, 443] ? '' : ':' + origin.port}"
+}
+
+android {
+    namespace 'br.app.cadernolocal'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.app.cadernolocal'
+        minSdk 26
+        targetSdk 36
+        versionCode 14
+        versionName '1.5.6'
+        buildConfigField 'String', 'CADERNO_ACCOUNT_ORIGIN', '"' + accountOrigin + '"'
+        manifestPlaceholders = [accountCallbackEnabled: !accountOrigin.isEmpty()]
+    }
+
+    buildFeatures { buildConfig = true }
+
+    sourceSets.main.assets.srcDirs = [rootProject.file('../web')]
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

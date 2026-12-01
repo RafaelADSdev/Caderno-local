@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Caderno Local</string>
+    <string name="export_picker_unavailable">O seletor de destino não está disponível.</string>
+    <string name="export_failed">Não foi possível salvar o backup.</string>
+    <string name="export_saved">Backup salvo.</string>
+    <string name="import_picker_unavailable">O seletor de arquivos não está disponível.</string>
+    <string name="reminder_channel">Lembretes</string>
+    <string name="reminder_channel_description">Avisos nos horários definidos no Caderno Local.</string>
+    <string name="reminder_notification_text">Toque para abrir seus lembretes.</string>
+    <string name="reminder_settings_unavailable">As configurações de avisos não estão disponíveis.</string>
+    <string name="news_link_unavailable">Não foi possível abrir a notícia no navegador.</string>
+    <string name="auth_browser_unavailable">Não foi possível abrir o navegador para entrar na conta.</string>
+    <string name="attachment_unavailable">Não foi possível acessar o arquivo. Selecione-o novamente no Caderno.</string>
+    <string name="attachment_default_name">Arquivo do aparelho</string>
+</resources>

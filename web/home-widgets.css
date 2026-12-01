@@ -1,0 +1,45 @@
+.home-widget > .button { align-self: flex-start; }
+.home-widget .home-card-header h3 > span svg { width: 1rem; height: 1rem; }
+.home-widget .home-card-header .home-text-button { text-align: end; }
+
+.home-water-main { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .45rem; }
+.home-water-main strong { color: var(--ink); font-size: clamp(1.6rem, 7vw, 2.15rem); font-variant-numeric: tabular-nums; }
+.home-water-main span, .home-water-footer span, .home-water-actions > span { color: var(--muted); font-size: .78rem; }
+.home-water-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; text-align: center; }
+.home-water-actions .button { min-width: 2.55rem; padding: .35rem; font-size: 1.15rem; }
+.home-water-actions progress { width: 100%; accent-color: var(--focus); }
+.home-water-footer { display: flex; justify-content: space-between; gap: .4rem; align-items: center; }
+
+.home-widget-list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.home-widget-list li { display: flex; justify-content: space-between; gap: .55rem; align-items: baseline; }
+.home-widget-list li .home-text-button { font-size: .83rem; text-align: start; }
+.home-widget-list time { color: var(--muted); font-size: .75rem; }
+.meal-checklist { margin-block: .5rem; }
+.meal-checklist li { align-items: center; flex-wrap: wrap; padding-block: .4rem; border-bottom: 1px solid var(--line); }
+.meal-checklist-copy { display: grid; flex: 1 1 9rem; min-width: 0; gap: .2rem; overflow-wrap: anywhere; }
+.meal-checklist-copy small { color: var(--muted); font-size: .78rem; white-space: pre-wrap; }
+.meal-checklist .button { min-height: 2.3rem; padding: .4rem .6rem; font-size: .78rem; }
+.meal-checklist [aria-pressed="true"] { border-color: var(--focus); color: var(--focus); }
+.home-gratitude { display: grid; gap: .65rem; }
+.home-gratitude .field span { color: var(--muted); font-size: .83rem; font-weight: 600; }
+.home-gratitude .field textarea { min-height: 4rem; padding: .55rem .65rem; border-color: var(--edge); background: var(--surface-warm); font-size: 1rem; }
+.home-gratitude .button { justify-self: start; }
+
+.home-widget-switch { display: flex; gap: .3rem; }
+.home-widget-switch button { min-width: 2rem; min-height: 2rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--surface); color: var(--focus); font-size: 1.15rem; line-height: 1; }
+.home-consistency-value { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem; }
+.home-consistency-value strong { font-size: 1.04rem; }
+.home-consistency-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; padding: .5rem 0 0; border-top: 1px solid var(--edge); list-style: none; }
+.home-consistency-week li { display: grid; justify-items: center; gap: .3rem; color: var(--muted); font-size: .63rem; }
+.home-consistency-week li[aria-current] { color: var(--focus); font-weight: 700; }
+.home-consistency-mark { display: grid; place-items: center; border: 1px dashed var(--edge); border-radius: 50%; width: min(1.7rem, 100%); aspect-ratio: 1; color: var(--muted); }
+.home-consistency-week li[data-active="true"] .home-consistency-mark { border-style: solid; border-color: var(--focus); background: var(--forest-soft); color: var(--focus); }
+
+.home-weekday-radar { display: block; width: min(100%, 21rem); margin-inline: auto; overflow: visible; }
+.home-weekday-radar text { fill: var(--muted); font-size: 12px; }
+.home-radar-grid { fill: none; stroke: var(--edge); stroke-width: 1; }
+.home-radar-series { fill: color-mix(in srgb, var(--focus) 23%, transparent); stroke: var(--focus); stroke-linejoin: round; stroke-width: 2; }
+.home-weekday-values summary { color: var(--focus); cursor: pointer; font-size: .8rem; }
+.home-weekday-values ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-top: .65rem; padding: 0; list-style: none; }
+.home-weekday-values li { display: flex; justify-content: space-between; gap: .3rem; color: var(--muted); font-size: .72rem; }
+.home-weekday-values li strong { color: var(--ink); }

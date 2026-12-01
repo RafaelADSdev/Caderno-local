@@ -1,0 +1,137 @@
+.workspace > #content:has(.reference-insights) { width: 100%; max-width: none; padding: 0; }
+
+.reference-insights {
+  --insight-accent: var(--focus, #7146c2);
+  --insight-on-accent: #fff;
+  --insight-soft: color-mix(in srgb, var(--insight-accent) 10%, var(--surface));
+  --insight-stroke: color-mix(in srgb, var(--ink) 11%, var(--surface));
+  --insight-negative: #be5361;
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  max-width: 1650px;
+  margin: auto;
+  padding: 26px clamp(16px, 3vw, 34px) 95px;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .reference-insights { --insight-on-accent: #1e172a; --insight-negative: #ff8fa1; }
+.reference-insights .page-heading { margin: 0 0 7px; padding: 0; border: 0; }
+.insight-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+
+.insight-card, .insight-focus-hero {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--insight-stroke);
+  border-radius: 15px;
+  background: var(--surface);
+}
+
+.insight-card > header { margin-bottom: 12px; }
+.insight-card h2, .insight-focus-hero h2 { margin: 0; color: var(--ink); font-size: 1rem; font-weight: 730; letter-spacing: -.025em; line-height: 1.3; }
+.insight-card > header p, .insight-muted { margin: 4px 0 0; color: var(--muted); font-size: .81rem; }
+.insight-review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.insight-week-controls { display: flex; align-items: center; gap: 7px; min-height: 34px; color: var(--ink); font-size: .8rem; font-weight: 730; white-space: nowrap; }
+.insight-week-controls .insight-button { min-width: 31px; padding: 0; font-size: 1.15rem; }
+
+.insight-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 34px;
+  padding: .38rem .7rem;
+  border: 1px solid var(--insight-stroke);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.insight-button:hover { background: var(--insight-soft); }
+.insight-button:disabled { opacity: .52; cursor: default; background: var(--surface); }
+.insight-primary, .insight-primary:hover { border-color: var(--insight-accent); background: var(--insight-accent); color: var(--insight-on-accent); }
+.insight-primary:hover { filter: brightness(.94); }
+
+.insight-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.insight-stats > div { min-width: 0; min-height: 80px; padding: 12px; border: 1px solid var(--insight-stroke); border-radius: 12px; background: var(--surface); }
+.insight-stats dt { margin: 0 0 6px; color: var(--muted); font-size: .77rem; }
+.insight-stats dd { margin: 0; color: var(--ink); font-size: 1.22rem; font-weight: 740; letter-spacing: -.025em; }
+.insight-card .insight-stats > div { background: var(--surface-warm); }
+
+.insight-review-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.insight-review-days li { min-width: 0; min-height: 62px; padding: 8px; border: 1px solid var(--insight-stroke); border-radius: 9px; background: var(--surface-warm); }
+.insight-review-days li[aria-current="date"] { border-color: var(--insight-accent); background: var(--insight-soft); }
+.insight-review-days li > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; color: var(--ink); font-size: .83rem; }
+.insight-review-days small { color: var(--muted); font-size: .68rem; }
+.insight-review-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.insight-review-list li { display: flex; gap: 9px; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--insight-stroke); font-size: .83rem; }
+.insight-review-list li:last-child { border: 0; }
+.insight-review-list li strong { flex: none; color: var(--muted); }
+.insight-review-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.insight-review-form label, .insight-focus-fields label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: .8rem; }
+.insight-review-form textarea, .insight-focus-fields select { width: 100%; min-height: 38px; padding: 8px; border: 1px solid var(--insight-stroke); border-radius: 8px; background: var(--surface-warm); color: var(--ink); }
+.insight-review-form textarea { resize: vertical; }
+.insight-review-form { scroll-margin-top: 74px; }
+.insight-review-form button { grid-column: 1 / -1; justify-self: start; }
+
+.insight-goal-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 33px; padding: .35rem .7rem; border: 1px solid var(--insight-stroke); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: .8rem; }
+.insight-goal-chip strong { color: var(--ink); }
+.insight-focus-hero { display: grid; justify-items: center; align-content: center; gap: 9px; min-height: 245px; text-align: center; }
+.insight-focus-hero > span { display: grid; width: 45px; aspect-ratio: 1; place-items: center; border-radius: 12px; background: var(--insight-soft); color: var(--insight-accent); font-size: 1.45rem; }
+.insight-focus-hero > p { color: var(--muted); font-size: .85rem; }
+.insight-focus-hero .insight-focus-totals { margin-top: 3px; font-size: .73rem; }
+.insight-focus-setup { width: min(100%, 620px); }
+.insight-focus-setup > summary { margin: 2px auto; list-style: none; }
+.insight-focus-setup > summary::-webkit-details-marker { display: none; }
+.insight-focus-setup[open] > summary { margin-bottom: 14px; }
+.insight-focus-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.insight-focus-clock { margin: 9px 0; color: var(--ink); font-size: 2.4rem; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.065em; }
+.insight-focus-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+
+.insight-focus-active { position: fixed; z-index: 30; inset: 0; max-width: none; place-content: center; margin: 0; padding: 20px; background: var(--paper); color: var(--ink); text-align: center; }
+.insight-focus-active > div > p:first-child:not(.insight-focus-clock) { color: var(--muted); font-size: clamp(.95rem, 2vw, 1.3rem); }
+.insight-focus-active .insight-focus-clock { margin: 15px 0 25px; font-size: clamp(4.7rem, 14vw, 11rem); }
+
+.insight-analytics-grid .insight-card { min-height: 220px; }
+
+.insight-chart {
+  --insight-track-height: 107px;
+  --insight-magnitude: var(--insight-track-height);
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  margin: 15px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.insight-chart-signed { --insight-magnitude: calc(var(--insight-track-height) / 2); }
+.insight-chart li { min-width: 0; color: var(--muted); font-size: .69rem; }
+.insight-chart li > span { display: block; min-height: 18px; margin-top: 5px; }
+.insight-bars { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: var(--insight-magnitude); align-items: center; justify-items: center; height: var(--insight-track-height); border-bottom: 1px solid var(--insight-stroke); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--insight-stroke) calc(25% - 1px) 25%); }
+.insight-chart progress { width: var(--insight-magnitude); height: clamp(9px, 1.8vw, 22px); padding: 0; appearance: none; border: 0; border-radius: 3px; background: transparent; color: var(--insight-accent); transform: rotate(-90deg); }
+.insight-chart .insight-negative-bar { color: var(--insight-negative); transform: rotate(90deg); }
+.insight-chart progress::-webkit-progress-bar { background: transparent; }
+.insight-chart progress::-webkit-progress-value { border-radius: 3px; background: currentColor; }
+.insight-chart progress::-moz-progress-bar { border-radius: 3px; background: currentColor; }
+
+@media (max-width: 740px) {
+  .insight-review-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 570px) {
+  .insight-grid, .insight-review-form, .insight-focus-fields { grid-template-columns: minmax(0, 1fr); }
+  .insight-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-card, .insight-focus-hero { padding: 14px; }
+  .insight-chart li { font-size: .61rem; }
+}
