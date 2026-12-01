@@ -11,11 +11,10 @@ const folder = dirname(fileURLToPath(import.meta.url));
 const hashPassword = promisify(scrypt);
 const sessionLife = 30 * 86400;
 const actionLife = 15 * 60;
-const androidStartLife = 120;
-const androidGrantLife = 90;
+const nativeStartLife = 120;
+const nativeGrantLife = 90;
 const passwordEnrollmentLife = 10 * 60;
 const oauthCookiePath = '/auth/retorno';
-const androidCookiePath = '/auth/android/finish';
 const files = new Map([
   ['/app.js', 'text/javascript'], ['/model.js', 'text/javascript'],
   ['/modules.js', 'text/javascript'], ['/pixel-wave.js', 'text/javascript'],
@@ -144,8 +143,12 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
       db.exec('ALTER TABLE oauth ADD COLUMN android_binding TEXT');
     }
     for (const table of ['oauth', 'android_oauth_start', 'android_oauth_grants']) {
-      if (!q(`PRAGMA table_info(${table})`).all().some((column) => column.name === 'enroll_password')) {
+      const columns = q(`PRAGMA table_info(${table})`).all();
+      if (!columns.some((column) => column.name === 'enroll_password')) {
         db.exec(`ALTER TABLE ${table} ADD COLUMN enroll_password INTEGER NOT NULL DEFAULT 0`);
+      }
+      if (!columns.some((column) => column.name === 'platform')) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN platform TEXT NOT NULL DEFAULT 'android'`);
       }
     }
     if (!q('PRAGMA table_info(sessions)').all().some((column) => column.name === 'password_enrollment_until')) {
@@ -169,12 +172,13 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
   const removeAccountSessions = q('DELETE FROM sessions WHERE account=?');
   const insertAction = q('INSERT INTO actions VALUES (?,?,?,?)');
   const consumeAction = q('DELETE FROM actions WHERE hash=? AND kind=? AND expires>? RETURNING account');
-  const insertOAuth = q('INSERT INTO oauth (hash,verifier,expires,android_binding,enroll_password) VALUES (?,?,?,?,?)');
-  const consumeOAuth = q('DELETE FROM oauth WHERE hash=? AND expires>? RETURNING verifier, android_binding, enroll_password');
-  const insertAndroidStart = q('INSERT INTO android_oauth_start (hash,binding,expires,enroll_password) VALUES (?,?,?,?)');
-  const consumeAndroidStart = q('DELETE FROM android_oauth_start WHERE hash=? AND expires>? RETURNING binding, enroll_password');
-  const insertAndroidGrant = q('INSERT INTO android_oauth_grants (hash,binding,account,failure,expires,enroll_password) VALUES (?,?,?,?,?,?)');
-  const consumeAndroidGrant = q('DELETE FROM android_oauth_grants WHERE hash=? AND binding=? AND expires>? RETURNING account, failure, enroll_password');
+  const insertOAuth = q('INSERT INTO oauth (hash,verifier,expires,android_binding,enroll_password,platform) VALUES (?,?,?,?,?,?)');
+  const consumeOAuth = q('DELETE FROM oauth WHERE hash=? AND expires>? RETURNING verifier, android_binding AS binding, enroll_password, platform');
+  // Keep the native flow in the existing Android tables to preserve in-flight logins during upgrades.
+  const insertNativeStart = q('INSERT INTO android_oauth_start (hash,binding,expires,enroll_password,platform) VALUES (?,?,?,?,?)');
+  const consumeNativeStart = q('DELETE FROM android_oauth_start WHERE hash=? AND platform=? AND expires>? RETURNING binding, enroll_password');
+  const insertNativeGrant = q('INSERT INTO android_oauth_grants (hash,binding,account,failure,expires,enroll_password,platform) VALUES (?,?,?,?,?,?,?)');
+  const consumeNativeGrant = q('DELETE FROM android_oauth_grants WHERE hash=? AND binding=? AND platform=? AND expires>? RETURNING account, failure, enroll_password');
   const attempts = new Map();
   let cleanAt = 0;
   const appIndex = readFileSync(join(folder, 'web', 'index.html'), 'utf8')
@@ -255,10 +259,10 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     return authorizeSocial(res, provider, { enroll: provider === 'google' && requestsEnrollment(url) });
   }
 
-  function authorizeSocial(res, provider, { androidBinding = null, enroll = false } = {}) {
+  function authorizeSocial(res, provider, { binding = null, platform = 'android', enroll = false } = {}) {
     const nonce = token();
     const verifier = token();
-    insertOAuth.run(digest(nonce), verifier, now() + actionLife, androidBinding, Number(enroll));
+    insertOAuth.run(digest(nonce), verifier, now() + actionLife, binding, Number(enroll), platform);
     const callback = new URL('/auth/retorno', publicUrl);
     callback.searchParams.set('fluxo', nonce);
     const target = new URL('/auth/v1/authorize', supabase.url);
@@ -270,40 +274,40 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     return redirect(res, target.href);
   }
 
-  async function startAndroid(req, res, url) {
+  async function startNative(req, res, url, platform) {
     const site = req.headers['sec-fetch-site'];
     if ((site && site !== 'same-origin') || (req.headers.origin && req.headers.origin !== publicUrl.origin)) {
       return json(res, 403, { error: 'Pedido inválido.' });
     }
-    if (!underLimit(req.socket.remoteAddress + ':android-start', 50)) return json(res, 429, { error: 'Aguarde alguns minutos antes de tentar novamente.' });
+    if (!underLimit(req.socket.remoteAddress + ':native-start', 50)) return json(res, 429, { error: 'Aguarde alguns minutos antes de tentar novamente.' });
     if (!secure || url.searchParams.getAll('provider').join(',') !== 'google' || !(await availableProviders()).includes('google')) {
       return json(res, 404, { error: 'O Google ainda não está habilitado no Caderno.' });
     }
     const binding = token();
     const start = token();
-    insertAndroidStart.run(digest(start), digest(binding), now() + androidStartLife, Number(requestsEnrollment(url)));
-    res.appendHeader('Set-Cookie', cookie('caderno_android', binding, androidStartLife + actionLife + androidGrantLife, androidCookiePath));
-    const external = new URL('/auth/android/browser', publicUrl);
+    insertNativeStart.run(digest(start), digest(binding), now() + nativeStartLife, Number(requestsEnrollment(url)), platform);
+    res.appendHeader('Set-Cookie', cookie(`caderno_${platform}`, binding, nativeStartLife + actionLife + nativeGrantLife, `/auth/${platform}/finish`));
+    const external = new URL(`/auth/${platform}/browser`, publicUrl);
     external.searchParams.set('flow', start);
     return json(res, 200, { url: external.href });
   }
 
-  function androidFailure(res, failure = 'erro') {
-    return redirect(res, `/login?platform=android&acesso=${failure}`);
+  function nativeFailure(res, platform, failure = 'erro') {
+    return redirect(res, `/login?platform=${platform}&acesso=${failure}`);
   }
 
-  async function openAndroidBrowser(req, res, url) {
+  async function openNativeBrowser(req, res, url, platform) {
     const start = url.searchParams.get('flow');
-    if (!secure || !keyShape.test(start ?? '') || url.searchParams.getAll('flow').length !== 1) return androidFailure(res);
-    if (!underLimit(req.socket.remoteAddress + ':android-browser', 100)) return androidFailure(res, 'limite');
-    const flow = consumeAndroidStart.get(digest(start), now());
-    if (!flow || !(await availableProviders()).includes('google')) return androidFailure(res);
-    return authorizeSocial(res, 'google', { androidBinding: flow.binding, enroll: flow.enroll_password === 1 });
+    if (!secure || !keyShape.test(start ?? '') || url.searchParams.getAll('flow').length !== 1) return nativeFailure(res, platform);
+    if (!underLimit(req.socket.remoteAddress + ':native-browser', 100)) return nativeFailure(res, platform, 'limite');
+    const flow = consumeNativeStart.get(digest(start), platform, now());
+    if (!flow || !(await availableProviders()).includes('google')) return nativeFailure(res, platform);
+    return authorizeSocial(res, 'google', { binding: flow.binding, platform, enroll: flow.enroll_password === 1 });
   }
 
-  function returnToAndroid(res, binding, account, failure, enroll = false) {
+  function returnToNative(res, { platform, binding }, account, failure, enroll = false) {
     const grant = token();
-    insertAndroidGrant.run(digest(grant), binding, account, failure, now() + androidGrantLife, Number(enroll));
+    insertNativeGrant.run(digest(grant), binding, account, failure, now() + nativeGrantLife, Number(enroll), platform);
     const destination = new URL('cadernolocal://auth/complete');
     destination.searchParams.set('grant', grant);
     return html(res, `<!doctype html><html lang="pt-BR"><head>
@@ -316,20 +320,21 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
       </section></main></body></html>`);
   }
 
-  function finishAndroid(req, res, url) {
-    const binding = getCookie(req, 'caderno_android');
+  function finishNative(req, res, url, platform) {
+    const cookieName = `caderno_${platform}`;
+    const binding = getCookie(req, cookieName);
     const grant = url.searchParams.get('grant');
-    if (!secure || !binding || !keyShape.test(grant ?? '') || url.searchParams.getAll('grant').length !== 1) return androidFailure(res);
-    if (!underLimit(digest(binding) + ':android-finish', 12)) return androidFailure(res, 'limite');
+    if (!secure || !binding || !keyShape.test(grant ?? '') || url.searchParams.getAll('grant').length !== 1) return nativeFailure(res, platform);
+    if (!underLimit(digest(binding) + ':native-finish', 12)) return nativeFailure(res, platform, 'limite');
     const result = transaction(() => {
-      const pending = consumeAndroidGrant.get(digest(grant), digest(binding), now());
+      const pending = consumeNativeGrant.get(digest(grant), digest(binding), platform, now());
       return pending?.account ? { session: createSession(req, pending.account, pending.enroll_password === 1) } : pending;
     });
-    if (!result) return androidFailure(res);
-    res.appendHeader('Set-Cookie', cookie('caderno_android', '', 0, androidCookiePath));
-    if (!result.session) return androidFailure(res, result.failure);
+    if (!result) return nativeFailure(res, platform);
+    res.appendHeader('Set-Cookie', cookie(cookieName, '', 0, `/auth/${platform}/finish`));
+    if (!result.session) return nativeFailure(res, platform, result.failure);
     res.appendHeader('Set-Cookie', cookie('caderno_session', result.session.value, sessionLife));
-    return redirect(res, result.session.enroll ? '/criar-senha?platform=android' : '/inicio');
+    return redirect(res, result.session.enroll ? `/criar-senha?platform=${platform}` : '/inicio');
   }
 
   async function finishSocial(req, res, url) {
@@ -341,7 +346,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     res.appendHeader('Set-Cookie', cookie('caderno_oauth', '', 0, oauthCookiePath));
     const flow = consumeOAuth.get(digest(nonce), now());
     if (!flow) return redirect(res, '/login?acesso=erro');
-    const failure = (reason) => flow.android_binding ? returnToAndroid(res, flow.android_binding, null, reason) : redirect(res, `/login?acesso=${reason}`);
+    const failure = (reason) => flow.binding ? returnToNative(res, flow, null, reason) : redirect(res, `/login?acesso=${reason}`);
     if (url.searchParams.has('error') || url.searchParams.has('error_code') || url.searchParams.has('error_description')
       || !bounded(code, 8, 512) || url.searchParams.getAll('code').length !== 1) return failure('erro');
     let identity;
@@ -353,7 +358,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     const row = profileForIdentity(identity);
     if (!row) return failure('conta');
     const enroll = flow.enroll_password === 1;
-    if (flow.android_binding) return returnToAndroid(res, flow.android_binding, row.id, '', enroll);
+    if (flow.binding) return returnToNative(res, flow, row.id, '', enroll);
     return redirect(res, setSession(req, res, row.id, enroll) ? '/criar-senha' : '/inicio');
   }
 
@@ -447,7 +452,8 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     if (isGet && path === '/') return redirect(res, row ? '/inicio' : '/login');
     if (isGet && path === '/inicio') return row ? html(res, appIndex) : redirect(res, '/login');
     if (isGet && path === '/criar-senha') {
-      if (!row) return redirect(res, url.searchParams.get('platform') === 'android' ? '/login?platform=android' : '/login');
+      const platform = url.searchParams.get('platform');
+      if (!row) return redirect(res, ['android', 'windows'].includes(platform) ? `/login?platform=${platform}` : '/login');
       if (!row.identity || !row.verified || row.password !== null || row.password_enrollment_until <= now()) return redirect(res, '/inicio');
       return html(res, accountPage);
     }
@@ -456,18 +462,28 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
       const providers = await availableProviders();
       return json(res, 200, {
         providers, reset: Boolean(sendMail), register: Boolean(sendMail) || !secure,
-        local: !secure, supabaseLogin: Boolean(supabase?.password), androidGoogle: secure && providers.includes('google'),
+        local: !secure, supabaseLogin: Boolean(supabase?.password),
+        androidGoogle: secure && providers.includes('google'), windowsGoogle: secure && providers.includes('google'),
       });
     }
     if (isGet && ['/auth/social/google', '/auth/social/apple'].includes(path)) return startSocial(req, res, path.split('/').at(-1), url);
-    if (isGet && path === '/auth/android/start') return startAndroid(req, res, url);
-    if (isGet && path === '/auth/android/browser') return openAndroidBrowser(req, res, url);
-    if (isGet && path === '/auth/android/finish') return finishAndroid(req, res, url);
+    const nativeRoute = isGet && path.match(/^\/auth\/(android|windows)\/(start|browser|finish)$/);
+    if (nativeRoute) {
+      const [, platform, step] = nativeRoute;
+      const handlers = { start: startNative, browser: openNativeBrowser, finish: finishNative };
+      return handlers[step](req, res, url, platform);
+    }
     if (isGet && path === '/auth/retorno') {
       try { return await finishSocial(req, res, url); } catch { return redirect(res, '/login?acesso=erro'); }
     }
     if (isGet && path === '/api/account') return row ? json(res, 200, publicProfile(row, sessionHash)) : json(res, 401, { error: 'Entre na sua conta.' });
-    if (isGet && path === '/api/state') return row ? json(res, 200, { state: storageDecode(row.data), revision: row.revision }) : json(res, 401, { error: 'Entre na sua conta.' });
+    if (isGet && path === '/api/state') {
+      if (!row) return json(res, 401, { error: 'Entre na sua conta.' });
+      if (url.searchParams.getAll('after').join(',') === String(row.revision)) {
+        return res.writeHead(204).end();
+      }
+      return json(res, 200, { state: storageDecode(row.data), revision: row.revision });
+    }
     if (!['POST', 'PUT'].includes(req.method) || !path.startsWith('/api/')) return json(res, 404, { error: 'Página não encontrada.' });
     if (req.headers.origin !== publicUrl.origin || !(req.headers['content-type'] ?? '').startsWith('application/json')) return json(res, 403, { error: 'Pedido inválido.' });
     const authRoutes = ['/api/login','/api/register','/api/forgot','/api/reset','/api/confirm'];

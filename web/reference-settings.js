@@ -30,20 +30,21 @@ function preferencesField(title, preference, selected, choices, html) {
   return `<label class="reference-settings-field"><span>${title}</span><select data-settings-preference="${preference}">${choices.map(([key, label]) => `<option value="${html(key)}" ${String(key) === String(selected) ? 'selected' : ''}>${html(label)}</option>`).join('')}</select></label>`;
 }
 
-function profile({ account, html, nativeAccountAvailable, androidHosted, opensInBrowser }) {
+function profile({ account, html, nativeAccountAvailable, nativePlatform }) {
   if (!account) {
     const signIn = nativeAccountAvailable
-      ? panel('Conta do Caderno', 'Entre para acessar os registros da sua conta.', buttons([['action', 'open-native-account', opensInBrowser ? 'Entrar pelo navegador' : 'Entrar na conta', true]]))
+      ? panel('Conta do Caderno', 'Entre para acessar e sincronizar seus registros entre aparelhos.', buttons([['action', 'open-native-account', 'Entrar na conta', true]]))
       : '';
     return signIn + panel('Dados neste aparelho', 'Os registros desta instalação são guardados localmente. Use o backup para levar seus dados a outro aparelho.',
       buttons([['view', 'backup', 'Abrir backup', true]]));
   }
   const initials = account?.name?.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR') || 'CL';
   return panel('Perfil', 'Seus dados de acesso ao Caderno.', `<div class="reference-settings-profile"><div class="reference-settings-avatar" aria-hidden="true">${html(initials)}</div><div class="reference-settings-fields">${readonlyField('Nome', account?.name, html)}${readonlyField('E-mail', account?.email, html, 'email')}</div></div>`)
+    + panel('Sincronização', 'Os registros salvos nesta conta aparecem nos aparelhos conectados à mesma conta.', buttons([['action', 'refresh-account', 'Atualizar registros']]))
     + panel('Sessão', 'Gerencie o acesso à sua conta neste aparelho.', buttons([['action', 'logout', 'Sair da conta']]))
     + panel('Backup', 'Exporte seus registros ou restaure uma cópia dos seus dados.', buttons([['view', 'backup', 'Abrir backup']]))
-    + (androidHosted ? panel('Neste aparelho', 'Abra seus registros locais quando quiser.',
-      '<a class="button reference-button button-secondary" href="/auth/android/local">Voltar ao modo local</a>') : '');
+    + (nativePlatform ? panel('Neste aparelho', 'Abra seus registros locais quando quiser.',
+      `<a class="button reference-button button-secondary" href="/auth/${html(nativePlatform)}/local">Voltar ao modo local</a>`) : '');
 }
 
 function appearance({ preferences, climates, fonts, html }) {
@@ -77,7 +78,7 @@ const pages = {
     + panel('Dados do Caderno', 'Abra o backup para salvar uma cópia dos registros.', buttons([['view', 'backup', 'Abrir backup']])),
 };
 
-export function renderReferenceSettings({ account, heading, html, tab, preferences = {}, hiddenQuickActions = new Set(), climates = {}, fonts = [], currencies = {}, nativeAccountAvailable = false, androidHosted = false, opensInBrowser = false }) {
+export function renderReferenceSettings({ account, heading, html, tab, preferences = {}, hiddenQuickActions = new Set(), climates = {}, fonts = [], currencies = {}, nativeAccountAvailable = false, nativePlatform }) {
   const active = tabs.find(([key]) => key === tab) ?? tabs[0];
   return `<div class="reference-settings" data-settings-level="${tab === 'list' ? 'list' : 'detail'}">
     ${heading('Configurações', 'Tudo do Caderno em um lugar. Procure pelo nome ou navegue pelas categorias.')}
@@ -89,7 +90,7 @@ export function renderReferenceSettings({ account, heading, html, tab, preferenc
       <section class="reference-settings-content" aria-labelledby="reference-settings-category">
         <button type="button" class="reference-settings-back" data-settings-tab="list"><span aria-hidden="true">‹</span> Configurações</button>
         <h2 id="reference-settings-category" tabindex="-1">${active[1]}</h2>
-        ${pages[active[0]]({ account, preferences, hiddenQuickActions, climates, fonts, currencies, html, nativeAccountAvailable, androidHosted, opensInBrowser })}
+        ${pages[active[0]]({ account, preferences, hiddenQuickActions, climates, fonts, currencies, html, nativeAccountAvailable, nativePlatform })}
       </section>
       <p class="reference-settings-empty" role="status" hidden>Nenhuma configuração encontrada.</p>
     </div>

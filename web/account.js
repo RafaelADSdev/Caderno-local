@@ -6,7 +6,10 @@ const body = document.querySelector('#account-view');
 const feedback = document.querySelector('#access-feedback');
 const route = location.pathname;
 const parameters = new URLSearchParams(location.search);
-const androidAccess = parameters.get('platform') === 'android' || navigator.userAgent.includes('CadernoLocalAndroid');
+const accessPlatform = parameters.get('platform');
+const nativePlatform = navigator.userAgent.includes('CadernoLocalWindows') ? 'windows'
+  : navigator.userAgent.includes('CadernoLocalAndroid') ? 'android'
+  : ['android', 'windows'].includes(accessPlatform) ? accessPlatform : '';
 const googleIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285f4" d="M21.5 12.2c0-.7-.1-1.4-.2-2H12v3.7h5.3a4.5 4.5 0 0 1-2 3v2.5h3.2a9.6 9.6 0 0 0 3-7.2z"/><path fill="#34a853" d="M12 22c2.7 0 5-.9 6.5-2.6l-3.2-2.5c-.9.6-2 1-3.3 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.5A10 10 0 0 0 12 22z"/><path fill="#fbbc05" d="M6.4 13.8a6.1 6.1 0 0 1 0-3.6V7.7H3.1a10 10 0 0 0 0 8.6z"/><path fill="#ea4335" d="M12 6.1a5.4 5.4 0 0 1 3.8 1.5l2.9-2.8A9.7 9.7 0 0 0 12 2a10 10 0 0 0-8.9 5.7l3.3 2.5c.8-2.4 3-4.1 5.6-4.1z"/></svg>';
 const appleIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M16.1 5.2a4 4 0 0 0 .9-3.1c-1.1.1-2.4.9-3.1 1.7-.6.7-1.1 1.9-1 3 1.2.1 2.4-.6 3.2-1.6zm4.8 12.6c-.4 1-2 4.1-3.8 4.2-1.1 0-1.5-.7-3-.7s-2 .7-3.1.7c-1.9.1-4.6-3.8-4.9-7.7-.3-4 1.9-6.4 4.5-6.4 1.3 0 2.4.7 3.1.7.7 0 2-.8 3.6-.7 1.4.1 2.5.7 3.3 1.9-2.8 1.6-2.3 5.6.3 6.5z"/></svg>';
 const eye = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>';
@@ -129,7 +132,7 @@ const providers = {
 
 function availableProviders() {
   if (!Array.isArray(settings?.providers)) return [];
-  if (androidAccess) return settings.androidGoogle && settings.providers.includes('google') ? ['google'] : [];
+  if (nativePlatform) return settings[`${nativePlatform}Google`] && settings.providers.includes('google') ? ['google'] : [];
   return Object.keys(providers).filter((provider) => settings.providers.includes(provider));
 }
 
@@ -167,12 +170,12 @@ function applyAccessSettings() {
   }
 }
 
-function keepAndroidAccess(container) {
-  if (!androidAccess) return;
+function keepNativeAccess(container) {
+  if (!nativePlatform) return;
   for (const link of container.querySelectorAll('a[href]')) {
     const address = new URL(link.href, location.origin);
     if (address.origin !== location.origin || !Object.hasOwn(screens, address.pathname)) continue;
-    address.searchParams.set('platform', 'android');
+    address.searchParams.set('platform', nativePlatform);
     link.href = address.pathname + address.search;
   }
 }
@@ -185,13 +188,15 @@ function display(path) {
   scene.toggleAttribute('data-compact', screen.endpoint !== 'login');
   showPreview(screen.endpoint === 'register' ? 'routine' : 'overview');
   applyAccessSettings();
-  keepAndroidAccess(body);
+  keepNativeAccess(body);
   document.title = screen.title + ' · Caderno Local';
   feedback.hidden = true;
 }
 display(route);
-keepAndroidAccess(scene);
-document.querySelector('#access-local').hidden = !androidAccess;
+keepNativeAccess(scene);
+const localAccess = document.querySelector('#access-local');
+localAccess.hidden = !nativePlatform;
+if (nativePlatform) localAccess.querySelector('a').href = `/auth/${nativePlatform}/local`;
 
 const config = fetch('/api/settings').then((response) => response.ok ? response.json() : null)
   .then((value) => {
@@ -236,16 +241,16 @@ body.addEventListener('click', async (event) => {
   await config;
   if (!availableProviders().includes(provider)) return show(accessMessages.indisponivel, true);
   const registering = route === '/cadastro' && provider === 'google';
-  if (!androidAccess) return location.assign('/auth/social/' + provider + (registering ? '?intent=register' : ''));
+  if (!nativePlatform) return location.assign('/auth/social/' + provider + (registering ? '?intent=register' : ''));
   if (providerButton.disabled) return;
   providerButton.disabled = true;
   feedback.hidden = true;
   try {
-    const response = await fetch('/auth/android/start?provider=google' + (registering ? '&intent=register' : ''));
+    const response = await fetch(`/auth/${nativePlatform}/start?provider=google` + (registering ? '&intent=register' : ''));
     if (!response.ok) throw new Error('provider');
     const { url } = await response.json();
     const address = new URL(url, location.origin);
-    if (address.origin !== location.origin || address.pathname !== '/auth/android/browser' || !address.searchParams.get('flow')) {
+    if (address.origin !== location.origin || address.pathname !== `/auth/${nativePlatform}/browser` || !address.searchParams.get('flow')) {
       throw new Error('provider');
     }
     return location.assign(address.href);

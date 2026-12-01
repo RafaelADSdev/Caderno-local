@@ -87,18 +87,19 @@ const calendarOptions = {};
 const financeOptions = {};
 const taskOptions = { folder: '', query: '', project: '', priority: '', created: '', completed: false, order: 'priority', display: 'list', stage: 'Backlog' };
 const accountMode = Boolean(document.querySelector('meta[name="caderno-accounts"]'));
-const desktopAccount = window.CadernoDesktopAccount;
-const nativeAccount = window.CadernoAndroidAccount ?? desktopAccount;
-const androidHosted = accountMode && /\bCadernoLocalAndroid\b/.test(navigator.userAgent);
+const nativeAccount = window.CadernoAndroidAccount ?? window.CadernoDesktopAccount;
+const nativePlatform = /\bCadernoLocal(Android|Windows)\b/.exec(navigator.userAgent)?.[1].toLowerCase();
+const loginPage = nativePlatform ? `/login?platform=${nativePlatform}` : '/login';
 const nativeAccountAvailable = !accountMode && nativeAccount?.isAvailable?.() === true;
 let account;
 let revision = 0;
 let writing = false;
+let refreshingAccount = false;
 let state = newState();
 if (accountMode) {
   try {
     const [profile, initial] = await Promise.all([fetch('/api/account'), fetch('/api/state')]);
-    if (profile.status === 401 || initial.status === 401) window.location.replace('/login');
+    if (profile.status === 401 || initial.status === 401) window.location.replace(loginPage);
     if (!profile.ok || !initial.ok) throw new Error('Conta indisponível');
     const [accountData, saved] = await Promise.all([profile.json(), initial.json()]);
     account = accountData;
@@ -244,6 +245,53 @@ function notify(message, error = false) {
   if (!error) noticeTimer = setTimeout(() => { notice.hidden = true; }, 4200);
 }
 
+function canRefreshAccount() {
+  const active = document.activeElement;
+  const editing = content.contains(active) && active.matches('input, textarea, select, [contenteditable]')
+    && !(active.name === 'capture' && !active.value);
+  return account && !storageError && !document.hidden && !writing && !dialog.open && view !== 'welcome' && !editing;
+}
+
+async function refreshAccount({ manual = false } = {}) {
+  if (refreshingAccount || !canRefreshAccount()) return;
+  const before = revision;
+  refreshingAccount = true;
+  try {
+    const response = await fetch(`/api/state?after=${before}`, { signal: AbortSignal.timeout?.(10000) });
+    if (response.status === 401) {
+      // Keep any unsaved form open until the user leaves it.
+      if (canRefreshAccount()) window.location.replace(loginPage);
+      return;
+    }
+    if (!response.ok) throw new Error('Sincronização indisponível');
+    if (response.status !== 204) {
+      const saved = await response.json();
+      if (!canRefreshAccount() || revision !== before) return;
+      if (saved.revision !== revision) {
+        const capture = content.querySelector('[name="capture"]');
+        const captureFocused = capture && document.activeElement === capture;
+        const project = capture?.form?.elements.project?.value;
+        ({ state, revision } = saved);
+        syncAndroidReminders(state.reminders);
+        render();
+        const updated = capture && content.querySelector('[name="capture"]');
+        if (updated) {
+          updated.value = capture.value;
+          if (project && Array.from(updated.form.elements.project.options).some((option) => option.value === project)) {
+            updated.form.elements.project.value = project;
+          }
+          if (captureFocused) updated.focus({ preventScroll: true });
+        }
+      }
+    }
+    if (manual) notify('Registros atualizados.');
+  } catch {
+    if (manual) notify('Não foi possível atualizar. Verifique a conexão e tente novamente.', true);
+  } finally {
+    refreshingAccount = false;
+  }
+}
+
 async function persist(next, message, { restore = false, completeWelcome = false, retryOnConflict } = {}) {
   if ((storageError && (accountMode || !restore)) || writing) {
     notify(writing ? 'Aguarde o salvamento anterior.' : 'Os dados do caderno estão indisponíveis.', true);
@@ -268,7 +316,9 @@ async function persist(next, message, { restore = false, completeWelcome = false
       }
       const result = await response.json();
       if (!response.ok) {
-        notify(result.error, true);
+        notify(response.status === 409 && dialog.open
+          ? 'Houve uma alteração em outro aparelho. Feche este formulário para atualizar e tente novamente.'
+          : result.error, true);
         return false;
       }
       revision = result.revision;
@@ -550,7 +600,7 @@ function moduleDirectory() {
 function accountView() {
   return renderReferenceSettings({
     account, heading, html, tab: settingsTab, preferences: accountPreferences, hiddenQuickActions, climates, fonts, currencies,
-    nativeAccountAvailable, androidHosted, opensInBrowser: Boolean(desktopAccount),
+    nativeAccountAvailable, nativePlatform,
   });
 }
 
@@ -1653,6 +1703,7 @@ document.addEventListener('click', async (event) => {
     return;
   }
   if (action === 'open-native-account') return openNativeAccount();
+  if (action === 'refresh-account') return refreshAccount({ manual: true });
   if (action === 'reset-quick-create' && view === 'account' && settingsTab === 'navigation') {
     if (saveHiddenQuickActions(new Set())) {
       for (const input of content.querySelectorAll('[data-action="toggle-quick-create"]')) input.checked = true;
@@ -1861,7 +1912,7 @@ document.addEventListener('click', async (event) => {
     try {
       const response = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (!response.ok) throw new Error('sessão');
-      window.location.replace('/login');
+      window.location.replace(loginPage);
     } catch {
       button.disabled = false;
       notify('Não foi possível encerrar a sessão. Tente de novo.', true);
@@ -2163,6 +2214,14 @@ if (fileBridge) {
 }
 if (!storageError) syncAndroidReminders(state.reminders);
 bindAndroidReminderControls(content, { openReminders: () => navigate('reminders') });
+if (account) {
+  const updateAccount = () => { void refreshAccount(); };
+  window.addEventListener('focus', updateAccount);
+  window.addEventListener('online', updateAccount);
+  document.addEventListener('visibilitychange', updateAccount);
+  dialog.addEventListener('close', updateAccount);
+  setInterval(updateAccount, 15000);
+}
 let lastNoticeMinute = '';
 setInterval(() => {
   if (!referenceNav || document.hidden) return;

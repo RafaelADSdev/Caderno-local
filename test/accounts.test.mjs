@@ -243,7 +243,7 @@ test('login Supabase usa a identidade verificada sem vincular contas locais por 
   assert.equal(again.showWelcome, false);
 });
 
-test('Google usa PKCE, estado de uso único e retorno Android vinculado ao WebView', async (t) => {
+test('Google usa PKCE e retorna ao Android e Windows com a mesma conta', async (t) => {
   const { port } = await localOrigin();
   const publicUrl = new URL('https://caderno.example.test');
   const base = new URL('https://supabase.example.test');
@@ -321,7 +321,7 @@ test('Google usa PKCE, estado de uso único e retorno Android vinculado ao WebVi
     assert.match(findCookie(response, 'caderno_oauth'), /Path=\/auth\/retorno; HttpOnly; SameSite=Lax; Max-Age=900; Secure/);
     return { callback, browserCookie: cookieOf(response, 'caderno_oauth') };
   };
-  function grantPath(response) {
+  function grantPath(response, platform = 'android') {
     assert.equal(response.status, 200);
     assert.match(response.headers['content-type'], /^text\/html/);
     assert.equal(response.headers['cache-control'], 'no-store');
@@ -338,12 +338,13 @@ test('Google usa PKCE, estado de uso único e retorno Android vinculado ao WebVi
     assert.deepEqual([...handoff.searchParams.keys()], ['grant']);
     const grant = handoff.searchParams.get('grant');
     assert.match(grant, /^[A-Za-z0-9_-]{43}$/);
-    return '/auth/android/finish?grant=' + grant;
+    return `/auth/${platform}/finish?grant=${grant}`;
   }
 
   const publicSettings = JSON.parse((await call('/api/settings')).content);
   assert.deepEqual(publicSettings.providers, ['google']);
   assert.equal(publicSettings.androidGoogle, true);
+  assert.equal(publicSettings.windowsGoogle, true);
   assert.equal(publicSettings.register, false);
   assert.equal(publicSettings.reset, false);
   const disabledLocal = await call('/api/register', '', { method: 'POST', headers: {
@@ -474,4 +475,73 @@ test('Google usa PKCE, estado de uso único e retorno Android vinculado ao WebVi
   assert.equal((await call('/criar-senha?platform=android', enrolledAndroid)).status, 200);
   offset += 601_000;
   assert.equal((await send(passwordPath, { password }, enrolledAndroid)).status, 403);
+
+  const startWindows = '/auth/windows/start?provider=google';
+  const retryWindows = '/login?platform=windows&acesso=erro';
+  assert.equal((await call(startWindows, '', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  const windowsStart = await call(startWindows, '', loginOptions);
+  assert.equal(windowsStart.status, 200);
+  assert.match(findCookie(windowsStart, 'caderno_windows'), /Path=\/auth\/windows\/finish; HttpOnly; SameSite=Lax; Max-Age=1110; Secure/);
+  const windowsBinding = cookieOf(windowsStart, 'caderno_windows');
+  const windowsBrowser = new URL(JSON.parse(windowsStart.content).url);
+  assert.equal(windowsBrowser.origin, publicUrl.origin);
+  assert.equal(windowsBrowser.pathname, '/auth/windows/browser');
+  assert.equal((await call('/auth/android/browser' + windowsBrowser.search)).headers.location, responsePaths.retry);
+  const windows = authorize(await call(relative(windowsBrowser)));
+  assert.equal((await call(relative(windowsBrowser))).headers.location, retryWindows);
+  windows.callback.searchParams.set('code', code);
+  const windowsFinish = grantPath(await call(relative(windows.callback), windows.browserCookie), 'windows');
+  assert.equal((await call(windowsFinish, windows.browserCookie)).headers.location, retryWindows);
+  const wrongBinding = cookieOf(await call(startWindows, '', loginOptions), 'caderno_windows');
+  assert.equal((await call(windowsFinish, wrongBinding)).headers.location, retryWindows);
+  const wrongFinish = windowsFinish.replace('/auth/windows/', '/auth/android/');
+  assert.equal((await call(wrongFinish, windowsBinding.replace('caderno_windows=', 'caderno_android='))).headers.location, responsePaths.retry);
+  const resumedWindows = await call(windowsFinish, windowsBinding);
+  assert.equal(resumedWindows.headers.location, '/inicio');
+  assert.match(findCookie(resumedWindows, 'caderno_windows'), /Max-Age=0/);
+  assert.equal((await call(windowsFinish, windowsBinding)).headers.location, retryWindows);
+  const windowsSession = cookieOf(resumedWindows, 'caderno_session');
+  const windowsProfile = JSON.parse((await call('/api/account', windowsSession)).content);
+  const androidProfile = JSON.parse((await call('/api/account', enrolledAndroid)).content);
+  assert.equal(windowsProfile.id, androidProfile.id);
+
+  const putState = (state, revision, deviceSession) => call('/api/state', deviceSession, {
+    method: 'PUT', headers: { Origin: publicUrl.origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ state, revision }),
+  });
+  const data = newState();
+  data.tasks.push({ id: 'android-task', title: 'Criada no celular', due: '', done: false });
+  assert.deepEqual(JSON.parse((await putState(data, 0, enrolledAndroid)).content), { revision: 1 });
+  assert.equal((await call('/api/state?after=1')).status, 401);
+  const desktopUpdate = JSON.parse((await call('/api/state?after=0', windowsSession)).content);
+  assert.equal(desktopUpdate.revision, 1);
+  assert.equal(desktopUpdate.state.tasks[0].title, 'Criada no celular');
+  const unchanged = await call('/api/state?after=1', windowsSession);
+  assert.equal(unchanged.status, 204);
+  assert.equal(unchanged.content, '');
+  assert.equal((await call('/api/state?after=1&after=1', windowsSession)).status, 200);
+  desktopUpdate.state.tasks[0].title = 'Alterada no PC';
+  assert.deepEqual(JSON.parse((await putState(desktopUpdate.state, 1, windowsSession)).content), { revision: 2 });
+  assert.equal((await putState(data, 1, enrolledAndroid)).status, 409);
+  const phoneUpdate = JSON.parse((await call('/api/state?after=1', enrolledAndroid)).content);
+  assert.equal(phoneUpdate.revision, 2);
+  assert.equal(phoneUpdate.state.tasks[0].title, 'Alterada no PC');
+
+  const cancelledWindowsStart = await call(startWindows, '', loginOptions);
+  const cancelledWindows = authorize(await call(relative(new URL(JSON.parse(cancelledWindowsStart.content).url))));
+  cancelledWindows.callback.searchParams.set('error', 'access_denied');
+  const cancelledWindowsFinish = grantPath(await call(relative(cancelledWindows.callback), cancelledWindows.browserCookie), 'windows');
+  const cancelledWindowsReturn = await call(cancelledWindowsFinish, cookieOf(cancelledWindowsStart, 'caderno_windows'));
+  assert.equal(cancelledWindowsReturn.headers.location, retryWindows);
+  assert.equal(findCookie(cancelledWindowsReturn, 'caderno_session'), undefined);
+
+  subject = 'new-windows-google-signup-user';
+  verifiedEmail = 'novo-windows@example.test';
+  const windowsSignup = await call(startWindows + '&intent=register', '', loginOptions);
+  const windowsEnrollment = authorize(await call(relative(new URL(JSON.parse(windowsSignup.content).url))));
+  windowsEnrollment.callback.searchParams.set('code', code);
+  const windowsSignupFinish = grantPath(await call(relative(windowsEnrollment.callback), windowsEnrollment.browserCookie), 'windows');
+  const resumedWindowsSignup = await call(windowsSignupFinish, cookieOf(windowsSignup, 'caderno_windows'));
+  assert.equal(resumedWindowsSignup.headers.location, '/criar-senha?platform=windows');
+  assert.equal((await call('/criar-senha?platform=windows', cookieOf(resumedWindowsSignup, 'caderno_session'))).status, 200);
 });
