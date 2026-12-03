@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.6.0/Caderno-Local-1.6.0-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.6.0/Caderno-Local-1.6.0-Android.apk"><strong>Baixar para Android</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.7.0/Caderno-Local-1.7.0-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.7.0/Caderno-Local-1.7.0-Android.apk"><strong>Baixar para Android</strong></a> ·
   <a href="https://caderno.srv1113578.stayx.cloud/login"><strong>Abrir no navegador</strong></a>
 </p>
 
