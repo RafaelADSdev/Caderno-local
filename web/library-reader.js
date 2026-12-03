@@ -1,4 +1,5 @@
 import { clockLabel, createReadingClock } from './library-stats.js';
+import { identity, maxZoom, panBy, zoomAt, zoomLabel } from './library-zoom.js';
 
 const saveEvery = 30000;
 let readerWorker;
@@ -85,6 +86,13 @@ export function closeReader() {
   return true;
 }
 
+// The Android back button first leaves the zoom, then closes the reader.
+export function readerBack() {
+  if (!active) return false;
+  active.back();
+  return true;
+}
+
 export function readerOpen() {
   return Boolean(active);
 }
@@ -125,6 +133,10 @@ export async function openReader({ item, progress, drive, store, save, preferenc
       <span data-reader="page-label" aria-live="polite">–</span>
       <input type="range" data-reader="slider" min="1" max="1" value="1" aria-label="Ir para a página" disabled>
       <span data-reader="idle" class="library-reader-idle" hidden>Pausado por inatividade</span>
+      <button type="button" class="library-reader-button library-reader-zoom" data-reader="zoom" aria-pressed="false"
+        title="Ampliar: toque duas vezes ou afaste dois dedos na página">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5m-2.5-2.5v5"/></svg>
+        <span data-reader="zoom-label">100%</span><span class="sr-only"> de zoom</span></button>
     </footer>`;
   document.body.append(overlay);
   document.body.classList.add('library-reading');
@@ -203,7 +215,8 @@ export async function openReader({ item, progress, drive, store, save, preferenc
     $('zone-b').setAttribute('aria-label', rtl ? 'Página anterior' : 'Próxima página');
   }
 
-  async function drawPdf() {
+  // `detail` raises the pixel density while zoomed so PDF text stays sharp.
+  async function drawPdf(detail = 1) {
     const current = page;
     const target = await pdf.getPage(current + 1);
     if (closed || current !== page) return;
@@ -211,16 +224,71 @@ export async function openReader({ item, progress, drive, store, save, preferenc
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     const fitScale = overlay.dataset.fit === 'width' ? width / base.width : Math.min(width / base.width, height / base.height);
-    const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+    const cssWidth = Math.round(base.width * fitScale);
+    const cssHeight = Math.round(base.height * fitScale);
+    // About 16 million pixels keeps a zoomed page within the memory of mid-range phones.
+    const ratio = Math.min(Math.min(window.devicePixelRatio || 1, 2.5) * detail, Math.sqrt(16e6 / (cssWidth * cssHeight)));
     const viewport = target.getViewport({ scale: fitScale * ratio });
     pdfRender?.cancel();
-    const context = canvas.getContext('2d');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    canvas.style.width = `${Math.round(viewport.width / ratio)}px`;
-    canvas.style.height = `${Math.round(viewport.height / ratio)}px`;
-    pdfRender = target.render({ canvasContext: context, viewport, canvas });
-    try { await pdfRender.promise; } catch (error) { if (error?.name !== 'RenderingCancelledException') throw error; }
+    const buffer = document.createElement('canvas');
+    buffer.width = Math.round(viewport.width);
+    buffer.height = Math.round(viewport.height);
+    pdfRender = target.render({ canvasContext: buffer.getContext('2d'), viewport, canvas: buffer });
+    try { await pdfRender.promise; } catch (error) {
+      if (error?.name === 'RenderingCancelledException') return;
+      throw error;
+    }
+    if (closed || current !== page) return;
+    // Copying the finished frame avoids a blank flash while the page is redrawn.
+    canvas.width = buffer.width;
+    canvas.height = buffer.height;
+    canvas.getContext('2d').drawImage(buffer, 0, 0);
+    canvas.style.width = `${cssWidth}px`;
+    canvas.style.height = `${cssHeight}px`;
+  }
+
+  let view = identity;
+  let sharpenTimer;
+  const pageElement = () => (pdf ? canvas : image);
+
+  // The page's untransformed box, relative to the stage, derived from its current transform.
+  function measure() {
+    const stageBox = stage.getBoundingClientRect();
+    const box = pageElement().getBoundingClientRect();
+    return {
+      stage: { width: stageBox.width, height: stageBox.height, left: stageBox.left, top: stageBox.top },
+      base: { left: box.left - stageBox.left - view.x, top: box.top - stageBox.top - view.y, width: box.width / view.scale, height: box.height / view.scale },
+    };
+  }
+
+  function applyView(next) {
+    view = next.scale <= 1.01 ? identity : next;
+    const zoomed = view.scale > 1;
+    pageElement().style.transform = zoomed ? `translate(${view.x}px, ${view.y}px) scale(${view.scale})` : '';
+    overlay.dataset.zoomed = String(zoomed);
+    $('zoom').setAttribute('aria-pressed', String(zoomed));
+    $('zoom-label').textContent = zoomLabel(view.scale);
+    clearTimeout(sharpenTimer);
+    if (pdf) sharpenTimer = setTimeout(() => drawPdf(Math.min(view.scale, 3)).catch(() => {}), 220);
+  }
+
+  function zoomTo(scale, clientX, clientY) {
+    if (!ready || !total) return;
+    const { stage: box, base } = measure();
+    if (!base.width || !base.height) return;
+    const fx = (clientX ?? box.left + box.width / 2) - box.left;
+    const fy = (clientY ?? box.top + box.height / 2) - box.top;
+    applyView(zoomAt(view, scale, fx, fy, base, box));
+  }
+
+  function resetZoom() {
+    clearTimeout(sharpenTimer);
+    view = identity;
+    image.style.transform = '';
+    canvas.style.transform = '';
+    overlay.dataset.zoomed = 'false';
+    $('zoom').setAttribute('aria-pressed', 'false');
+    $('zoom-label').textContent = zoomLabel(1);
   }
 
   function show() {
@@ -233,6 +301,7 @@ export async function openReader({ item, progress, drive, store, save, preferenc
     }
     $('page-label').textContent = `${page + 1} / ${total}`;
     slider.value = String(page + 1);
+    resetZoom();
     stage.scrollTo({ top: 0, left: 0 });
     if (pdf) {
       drawPdf().catch(() => status('Não foi possível desenhar esta página.'));
@@ -283,14 +352,16 @@ export async function openReader({ item, progress, drive, store, save, preferenc
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
 
-  active = { close };
+  active = { close, back: () => (view.scale > 1 ? applyView(identity) : close()) };
   updateDirection();
 
   overlay.addEventListener('click', async (event) => {
     const control = event.target.closest('button[data-reader]')?.dataset.reader;
     clock.activity();
     if (control === 'close') close();
-    else if (control === 'zone-a') go(rtl ? 1 : -1);
+    else if (control === 'zoom') {
+      if (view.scale > 1) applyView(identity); else zoomTo(2);
+    } else if (control === 'zone-a') go(rtl ? 1 : -1);
     else if (control === 'zone-b') go(rtl ? -1 : 1);
     else if (control === 'direction') {
       rtl = !rtl;
@@ -300,6 +371,7 @@ export async function openReader({ item, progress, drive, store, save, preferenc
       overlay.dataset.fit = overlay.dataset.fit === 'width' ? 'screen' : 'width';
       $('fit-label').textContent = overlay.dataset.fit === 'width' ? 'Largura' : 'Tela';
       preferences.setFit(overlay.dataset.fit);
+      resetZoom();
       if (pdf) show();
     } else if (control === 'offline' && fileBlob) {
       const button = $('offline');
@@ -322,7 +394,11 @@ export async function openReader({ item, progress, drive, store, save, preferenc
     if (event.defaultPrevented || event.isComposing) return;
     clock.activity();
     const keys = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, PageDown: 1, PageUp: -1, ' ': 1 };
-    if (event.key === 'Escape') { event.preventDefault(); close(); }
+    if (event.key === 'Escape' && view.scale > 1) { event.preventDefault(); applyView(identity); }
+    else if (event.key === 'Escape') { event.preventDefault(); close(); }
+    else if ((event.key === '+' || event.key === '=') && event.target.type !== 'range') { event.preventDefault(); zoomTo(view.scale * 1.25); }
+    else if (event.key === '-' && event.target.type !== 'range') { event.preventDefault(); zoomTo(view.scale / 1.25); }
+    else if (event.key === '0' && event.target.type !== 'range') { event.preventDefault(); applyView(identity); }
     else if (event.key === 'Home') { event.preventDefault(); go(-page); }
     else if (event.key === 'End') { event.preventDefault(); go(total); }
     else if (keys[event.key] && event.target.type !== 'range' && !(event.key === ' ' && event.target.closest?.('button'))) {
@@ -337,19 +413,110 @@ export async function openReader({ item, progress, drive, store, save, preferenc
       }
     }
   }, { signal: abort.signal });
-  let swipe;
-  stage.addEventListener('pointerdown', (event) => { swipe = { x: event.clientX, y: event.clientY, time: Date.now() }; clock.activity(); });
-  stage.addEventListener('pointerup', (event) => {
-    if (!swipe) return;
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    const quick = Date.now() - swipe.time < 600;
-    swipe = undefined;
-    if (quick && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+  // Gestures: one finger turns pages (tap on the sides or swipe) or moves a zoomed page,
+  // two fingers pinch, and a double tap zooms in on the tapped point or back out.
+  const pointers = new Map();
+  let gesture;
+  let lastTap;
+  let tapTimer;
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+  function startOne(point) {
+    gesture = { type: 'one', start: point, view, time: Date.now(), moved: gesture?.type === 'pinch' };
+  }
+
+  function sideTap(clientX) {
+    if (view.scale > 1) return;
+    const box = stage.getBoundingClientRect();
+    const position = (clientX - box.left) / box.width;
+    if (position < 0.32) go(rtl ? 1 : -1);
+    else if (position > 0.68) go(rtl ? -1 : 1);
+  }
+
+  function tap(point) {
+    if (lastTap && Date.now() - lastTap.time < 300 && distance(point, lastTap) < 40) {
+      clearTimeout(tapTimer);
+      lastTap = undefined;
+      if (view.scale > 1) applyView(identity); else zoomTo(2.5, point.x, point.y);
+      return;
+    }
+    lastTap = { ...point, time: Date.now() };
+    tapTimer = setTimeout(() => { lastTap = undefined; sideTap(point.x); }, 260);
+  }
+
+  stage.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    clock.activity();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    stage.setPointerCapture?.(event.pointerId);
+    if (pointers.size === 2) {
+      const [a, b] = pointers.values();
+      const { base, stage: box } = measure();
+      gesture = { type: 'pinch', distance: Math.max(1, distance(a, b)), middle: middle(a, b), view, base, box };
+      clearTimeout(tapTimer);
+      lastTap = undefined;
+    } else if (pointers.size === 1) startOne({ x: event.clientX, y: event.clientY });
+  }, { signal: abort.signal });
+
+  stage.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (gesture?.type === 'pinch' && pointers.size >= 2) {
+      const [a, b] = pointers.values();
+      const { base, box } = gesture;
+      const center = middle(a, b);
+      const scaled = zoomAt(gesture.view, gesture.view.scale * (distance(a, b) / gesture.distance),
+        gesture.middle.x - box.left, gesture.middle.y - box.top, base, box);
+      // Moving both fingers together drags the page while pinching.
+      applyView(panBy(scaled, center.x - gesture.middle.x, center.y - gesture.middle.y, base, box));
       event.preventDefault();
+    } else if (gesture?.type === 'one') {
+      const dx = event.clientX - gesture.start.x;
+      const dy = event.clientY - gesture.start.y;
+      if (Math.hypot(dx, dy) > 8) gesture.moved = true;
+      if (gesture.moved && view.scale > 1) {
+        const { base, stage: box } = measure();
+        applyView(panBy(gesture.view, dx, dy, base, box));
+        event.preventDefault();
+      }
+    }
+  }, { signal: abort.signal });
+
+  function release(event) {
+    if (!pointers.delete(event.pointerId)) return;
+    if (gesture?.type === 'pinch') {
+      // Lifting one finger keeps dragging with the other without turning the page.
+      if (pointers.size === 1) startOne([...pointers.values()][0]);
+      else gesture = undefined;
+      return;
+    }
+    if (gesture?.type !== 'one' || pointers.size) return;
+    const { start, time, moved } = gesture;
+    gesture = undefined;
+    if (event.type === 'pointercancel') return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!moved && Date.now() - time < 400) tap({ x: event.clientX, y: event.clientY });
+    else if (view.scale <= 1 && Date.now() - time < 600 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       go((dx < 0 ? 1 : -1) * (rtl ? -1 : 1));
     }
-  });
+  }
+  stage.addEventListener('pointerup', release, { signal: abort.signal });
+  stage.addEventListener('pointercancel', release, { signal: abort.signal });
+  stage.addEventListener('wheel', (event) => {
+    clock.activity();
+    if (event.ctrlKey) {
+      // Trackpad pinches and Ctrl + wheel both arrive here.
+      event.preventDefault();
+      zoomTo(view.scale * Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY);
+    } else if (view.scale > 1) {
+      event.preventDefault();
+      const { base, stage: box } = measure();
+      applyView(panBy(view, -event.deltaX, -event.deltaY, base, box));
+    }
+  }, { passive: false, signal: abort.signal });
+  abort.signal.addEventListener('abort', () => { clearTimeout(tapTimer); clearTimeout(sharpenTimer); });
   stage.addEventListener('scroll', () => clock.activity(), { passive: true });
   overlay.addEventListener('pointermove', () => clock.activity(), { passive: true });
   const resize = new ResizeObserver(() => { if (pdf && !closed) show(); });

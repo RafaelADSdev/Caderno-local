@@ -503,9 +503,25 @@ body.library-reading { overflow: hidden; }
   overflow: auto;
   outline: none;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.library-reader-page { display: block; max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+/* Fitting to the width keeps native vertical scrolling until the page is zoomed. */
+.library-reader[data-fit="width"] .library-reader-stage { touch-action: pan-y; }
+.library-reader[data-zoomed="true"] .library-reader-stage { overflow: hidden; touch-action: none; cursor: grab; }
+.library-reader[data-zoomed="true"] .library-reader-stage:active { cursor: grabbing; }
+.library-reader-page {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
 .library-reader[data-fit="screen"] img.library-reader-page { width: auto; height: auto; max-height: 100%; }
 .library-reader[data-fit="width"] .library-reader-stage { place-items: start center; }
 .library-reader[data-fit="width"] img.library-reader-page { width: 100%; max-width: 64rem; max-height: none; }
@@ -516,10 +532,12 @@ body.library-reading { overflow: hidden; }
   width: 32%;
   border: 0;
   background: none;
-  cursor: pointer;
+  /* Taps are read by the stage gestures; the buttons stay for keyboard and screen readers. */
+  pointer-events: none;
 }
-.library-reader-zone[data-reader="zone-a"] { left: 0; cursor: w-resize; }
-.library-reader-zone[data-reader="zone-b"] { right: 0; cursor: e-resize; }
+.library-reader-zoom { flex: none; min-width: 4.75rem; font-variant-numeric: tabular-nums; }
+.library-reader-zone[data-reader="zone-a"] { left: 0; }
+.library-reader-zone[data-reader="zone-b"] { right: 0; }
 .library-reader[data-fit="width"] .library-reader-zone { position: fixed; top: 4rem; bottom: 4rem; }
 .library-reader-loading { display: grid; justify-items: center; gap: .875rem; max-width: 22rem; padding: 1rem; text-align: center; }
 .library-reader-loading p { color: rgb(243 240 248 / .8); font-size: .875rem; }

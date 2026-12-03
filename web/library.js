@@ -2,7 +2,7 @@ import {
   detectFormat, imageType, naturalCompare, pickCover, readZipDirectory, readZipEntries, scanRar, synthesizeRar, zipDataOffset, zipEntryData,
 } from './library-archive.js';
 import { DriveDisconnected, createDrive } from './library-drive.js';
-import { archiveJob, closeReader, createArchiveWorker, localDay, openReader, readerOpen, thumbnail } from './library-reader.js';
+import { archiveJob, createArchiveWorker, localDay, openReader, readerBack, readerOpen, thumbnail } from './library-reader.js';
 import { duration, readingStats } from './library-stats.js';
 import { createLibraryStore, keepOfflineFiles, storageEstimate } from './library-store.js';
 
@@ -63,7 +63,7 @@ export function libraryReturnMessage(search) {
 }
 
 export function libraryBack() {
-  if (closeReader()) return true;
+  if (readerBack()) return true;
   if (library.confirm) { library.confirm.close(); return true; }
   if (library.picker) { closePicker(); return true; }
   if (library.root?.isConnected && library.path.length) {

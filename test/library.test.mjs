@@ -13,6 +13,7 @@ import {
   crc32, detectFormat, imageType, naturalCompare, pickCover, readZipDirectory, readZipEntries, scanRar, synthesizeRar, zipDataOffset, zipEntryData, zipPages,
 } from '../web/library-archive.js';
 import { createReadingClock, readingStats, streaks } from '../web/library-stats.js';
+import { clampView, identity, maxZoom, panBy, zoomAt } from '../web/library-zoom.js';
 import { createExtractorFromData } from '../web/vendor/unrar.js';
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
@@ -161,6 +162,32 @@ test('calcula tempo, sequências e médias de leitura', () => {
   assert.equal(stats.topItems[0].item.id, 'a');
   assert.equal(stats.dayparts.find((part) => part.name === 'Noite').seconds, 720);
   assert.deepEqual(streaks(['2026-12-01'], '2026-12-03'), { current: 0, best: 1 });
+});
+
+test('o zoom amplia no ponto tocado e mantém a página na tela', () => {
+  // A wide spread fitted to a phone: 390 × 294 inside a 390 × 700 stage.
+  const stage = { width: 390, height: 700 };
+  const base = { left: 0, top: 203, width: 390, height: 294 };
+  const zoomed = zoomAt(identity, 2.5, 300, 350, base, stage);
+  assert.equal(zoomed.scale, 2.5);
+  // The tapped point keeps its place on screen.
+  const pageX = (300 - base.left - 0) / 1;
+  assert.ok(Math.abs(base.left + zoomed.x + pageX * 2.5 - 300) < 1e-9);
+  // The page is wider than the stage, so its edges cannot leave a gap.
+  assert.ok(base.left + zoomed.x <= 0 && base.left + zoomed.x + 390 * 2.5 >= 390);
+  // Height 735 is larger than 700, so it covers the stage vertically too.
+  assert.ok(base.top + zoomed.y <= 0 && base.top + zoomed.y + 294 * 2.5 >= 700);
+  const farRight = panBy(zoomed, -5000, 0, base, stage);
+  assert.equal(base.left + farRight.x + 390 * 2.5, 390);
+  const farLeft = panBy(zoomed, 5000, 0, base, stage);
+  assert.equal(base.left + farLeft.x, 0);
+  // Smaller than the stage on an axis: centered.
+  const small = clampView({ scale: 1.5, x: 999, y: 999 }, { left: 50, top: 100, width: 200, height: 300 }, { width: 400, height: 500 });
+  assert.equal(50 + small.x, (400 - 300) / 2);
+  assert.equal(100 + small.y, (500 - 450) / 2);
+  assert.equal(zoomAt(zoomed, 40, 0, 0, base, stage).scale, maxZoom);
+  assert.equal(zoomAt(zoomed, 0.5, 0, 0, base, stage), identity);
+  assert.equal(panBy(identity, 30, 30, base, stage), identity);
 });
 
 test('o cronômetro pausa fora da tela e sem interação', () => {
