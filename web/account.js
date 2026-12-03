@@ -113,6 +113,11 @@ const screens = {
       <p>A conta usa seu nome e e-mail para identificar seu acesso. A senha é protegida antes de ser armazenada.</p>
       <p>Os registros criados depois de entrar ficam associados à sua conta no servidor desta instalação. Na edição local para Windows e Android, os registros ficam no aparelho.</p>
       <p>O login social, quando configurado, abre a página do provedor escolhido. Use Backup para exportar uma cópia dos seus registros.</p>
+      <h3>Google Drive na biblioteca de HQs e PDFs</h3>
+      <p>Se você conectar o Google Drive, o Caderno pede acesso somente leitura para listar as pastas que você escolher e abrir os arquivos CBR, CBZ e PDF dentro delas. Os arquivos são baixados direto do Google para o seu aparelho, onde as páginas e as capas são preparadas. O servidor não guarda nem lê o conteúdo deles.</p>
+      <p>O servidor guarda o identificador e o nome das pastas escolhidas, o progresso e o tempo de leitura de cada arquivo aberto e o e-mail da conta Google conectada. A autorização do Google fica cifrada e serve só para gerar acessos temporários aos seus próprios aparelhos.</p>
+      <p>Os dados do Google Drive não são vendidos, compartilhados com terceiros nem usados para publicidade ou treinamento de modelos. O uso e a transferência de informações recebidas das APIs do Google seguem a <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noreferrer">Política de dados do usuário dos serviços de API do Google</a>, incluindo os requisitos de uso limitado.</p>
+      <p>Para remover o acesso, use Desconectar na biblioteca ou revogue o Caderno em <a href="https://myaccount.google.com/permissions" rel="noreferrer">myaccount.google.com/permissions</a>. Ao desconectar, a autorização é apagada do servidor e revogada no Google. Capas e HQs guardadas offline ficam só no aparelho e podem ser apagadas na biblioteca.</p>
     </div>${back('Voltar para')}`,
   },
 };

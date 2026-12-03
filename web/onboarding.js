@@ -58,6 +58,7 @@ const moduleGlyphs = {
   finance: '<path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m12 6h6v4h-6a2 2 0 0 1 0-4Z"/>',
   studies: '<path d="m2 10 10-5 10 5-10 5-10-5Zm4 2v5a10 10 0 0 0 12 0v-5m4-2v6"/>',
   reading: '<path d="M12 7a7 7 0 0 0-8-2v13a8 8 0 0 1 8 2 8 8 0 0 1 8-2V5a7 7 0 0 0-8 2v13"/>',
+  comics: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 11h9V3m0 8v10m0-5h9"/>',
   media: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="m10 9 5 3-5 3Z"/>',
   notes: '<path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm9 0v5h4M8 12h8m-8 4h5"/>',
   diary: '<rect x="6" y="3" width="13" height="18" rx="2"/><path d="M4 7h4m-4 5h4m-4 5h4m3-9h4m-4 4h4"/>',

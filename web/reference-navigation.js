@@ -14,6 +14,7 @@ const symbols = {
   training: '<path d="m7 7 10 10M4 5l-1 1a2 2 0 0 0 0 3l2 2a2 2 0 0 0 3 0l3-3a2 2 0 0 0 0-3L9 3a2 2 0 0 0-3 0zm9 11 3-3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-3 3a2 2 0 0 1-3 0l-2-2a2 2 0 0 1 0-3Z"/>',
   studies: '<path d="m2 10 10-5 10 5-10 5zM6 12v5a10 10 0 0 0 12 0v-5m4-2v6"/>',
   reading: '<path d="M12 6c-2-2-5-3-9-2v15c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v15"/>',
+  comics: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 11h9V3m0 8v10m0-5h9"/>',
   media: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 9h4m-4 6h4M17 9h4m-4 6h4"/>',
   notes: '<path d="M6 3h9l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 0v5h5M8 12h7m-7 4h7"/>',
   diary: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m3-13h5m-5 4h5M3 7h3m-3 5h3m-3 5h3"/>',
@@ -39,7 +40,7 @@ const symbols = {
 
 const groups = [
   ['Núcleo', ['today', 'tasks', 'projects', 'board', 'work', 'events', 'reminders']],
-  ['Vida', ['goals', 'habits', 'home', 'baby', 'health', 'training', 'finance', 'studies', 'reading', 'media', 'notes', 'diary', 'news']],
+  ['Vida', ['goals', 'habits', 'home', 'baby', 'health', 'training', 'finance', 'studies', 'reading', 'comics', 'media', 'notes', 'diary', 'news']],
   ['Trabalho', ['clients', 'invoices']],
   ['Insights', ['review', 'focus', 'analytics', 'files']],
   ['Sistema', ['account']],
@@ -48,7 +49,7 @@ const groups = [
 const accents = {
   today: 'violet', tasks: 'blue', projects: 'violet', board: 'blue', events: 'rose', reminders: 'amber',
   goals: 'rose', habits: 'green', finance: 'green', notes: 'amber', home: 'amber', baby: 'rose',
-  health: 'rose', training: 'green', studies: 'blue', reading: 'violet', media: 'rose', diary: 'violet',
+  health: 'rose', training: 'green', studies: 'blue', reading: 'violet', comics: 'amber', media: 'rose', diary: 'violet',
   news: 'blue', work: 'blue', clients: 'green', invoices: 'amber', files: 'violet', review: 'violet',
   focus: 'amber', analytics: 'green', account: 'blue', appearance: 'rose', backup: 'green', 'manage-modules': 'violet',
 };

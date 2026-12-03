@@ -11,7 +11,19 @@ const accountFinish = '/auth/windows/finish';
 const accountPages = new Set(['/', '/login', '/cadastro', '/recuperar-senha', '/nova-senha', '/confirmar-email', '/sobre-dados', '/criar-senha', '/inicio']);
 const netFilter = { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] };
 const browserQuery = /^\?flow=[A-Za-z0-9_-]{43}$/;
+const browserStarts = new Set(['/auth/windows/browser', '/drive/browser']);
+
+// The account window may also reach the Drive API and Google's thumbnail host for the comics library.
+function allowedAccountRequest(url) {
+  const address = URL.parse(url);
+  if (!address || address.username || address.password) return false;
+  if (address.origin === accountOrigin) return true;
+  if (address.protocol !== 'https:') return false;
+  return (address.hostname === 'www.googleapis.com' && address.pathname.startsWith('/drive/v3/'))
+    || /^lh\d\.googleusercontent\.com$/.test(address.hostname);
+}
 const returnLink = /^cadernolocal:\/\/auth\/complete\?grant=([A-Za-z0-9_-]{43})$/;
+const driveReturnLink = /^cadernolocal:\/\/drive\/complete\?grant=([A-Za-z0-9_-]{43})$/;
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
@@ -146,7 +158,7 @@ function handleAccountNavigation(window, event) {
   if (accountPages.has(address.pathname)) return;
   event.preventDefault();
   if (address.hash) return;
-  if (address.pathname === '/auth/windows/browser' && browserQuery.test(address.search)) {
+  if (browserStarts.has(address.pathname) && browserQuery.test(address.search)) {
     void openGoogleInBrowser(window, address);
   } else if (address.pathname === '/auth/windows/local' && !address.search) {
     void openLocal({ cancelLogin: true });
@@ -214,8 +226,23 @@ async function completeAccount(argv) {
   }
 }
 
+// The Drive consent ends in the browser; the signed-in account window claims the one-time grant.
+async function completeDrive(argv) {
+  const link = argv.map((argument) => driveReturnLink.exec(argument)).find(Boolean);
+  if (!link) return false;
+  try {
+    await switchingToLocal;
+    if (!await hasAccountCookie('caderno_session')) return false;
+    await switchingToAccount;
+    return await openAccount('/drive/finish?grant=' + link[1]);
+  } catch {
+    return false;
+  }
+}
+
 async function startWorkspace() {
   if (await completeAccount(process.argv)) return;
+  if (await completeDrive(process.argv)) return;
   try {
     const mode = await readFile(modeFile(), 'utf8');
     if (mode === 'account' && await hasAccountCookie('caderno_session') && await openAccount('/inicio')) return;
@@ -232,7 +259,7 @@ if (app.requestSingleInstanceLock()) {
       workspaceSession.setPermissionCheckHandler(() => false);
       workspaceSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
       workspaceSession.webRequest.onBeforeRequest(netFilter, ({ url }, callback) => {
-        callback({ cancel: workspaceSession !== accountSession || URL.parse(url)?.origin !== accountOrigin });
+        callback({ cancel: workspaceSession !== accountSession || !allowedAccountRequest(url) });
       });
     }
     return startWorkspace();
@@ -240,6 +267,7 @@ if (app.requestSingleInstanceLock()) {
   app.on('second-instance', async (_event, argv) => {
     await start;
     if (await completeAccount(argv)) return;
+    if (await completeDrive(argv)) return;
     if (activeWindow?.isMinimized()) activeWindow.restore();
     activeWindow?.focus();
   });

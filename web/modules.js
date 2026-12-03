@@ -69,14 +69,14 @@ export const collections = {
 
 export const moduleGroups = [
   ['Planejamento', ['tasks', 'projects', 'board', 'work', 'events', 'reminders', 'goals', 'habits', 'home']],
-  ['Pessoal', ['baby', 'health', 'training', 'finance', 'studies', 'reading', 'media', 'notes', 'diary', 'news']],
+  ['Pessoal', ['baby', 'health', 'training', 'finance', 'studies', 'reading', 'comics', 'media', 'notes', 'diary', 'news']],
   ['Trabalho e análise', ['clients', 'invoices', 'review', 'focus', 'analytics', 'files']],
 ];
 
 export const moduleLabels = {
   ...Object.fromEntries(moduleGroups.flatMap(([, group]) => group).filter((id) => Object.hasOwn(collections, id)).map((id) => [id, collections[id].label])),
   tasks: 'Tarefas', board: 'Kanban', habits: 'Hábitos', finance: 'Finanças', notes: 'Notas',
-  review: 'Revisão', focus: 'Produtividade', analytics: 'Analytics',
+  review: 'Revisão', focus: 'Produtividade', analytics: 'Analytics', comics: 'HQs e PDFs',
 };
 
 export const taskStatuses = ['Backlog', 'Fila', 'Em andamento', 'Em revisão', 'Concluída'];

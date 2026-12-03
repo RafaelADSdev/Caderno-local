@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
         configureWebView();
         ReminderScheduler.prepareChannel(this);
         webView.loadUrl(HOME_PAGE);
-        if (!readAccountIntent(getIntent()) && !openReminders.get() && savedInstanceState != null
+        if (!readAccountIntent(getIntent()) && !readDriveReturn(getIntent()) && !openReminders.get() && savedInstanceState != null
                 && savedInstanceState.getBoolean(ACCOUNT_WAS_VISIBLE)) openAccount();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -209,6 +209,11 @@ public final class MainActivity extends Activity {
                     openExternalBrowser(url);
                     return true;
                 }
+                if ("GET".equals(request.getMethod()) && accountLinks.isDriveBrowserStart(address)) {
+                    // Google blocks its consent screen inside WebViews, so Drive access opens in the browser.
+                    openExternalBrowser(url);
+                    return true;
+                }
                 if (accountLinks.isAccountUrl(address)) return false;
                 if (request.hasGesture() && ("https".equals(url.getScheme()) || "http".equals(url.getScheme()))) {
                     openExternalBrowser(url);
@@ -218,7 +223,8 @@ public final class MainActivity extends Activity {
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (accountLinks.isAccountUrl(request.getUrl().toString())) return null;
+                String resource = request.getUrl().toString();
+                if (accountLinks.isAccountUrl(resource) || AndroidAccountLinks.isDriveResource(resource)) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 403,
                         "Forbidden", Collections.emptyMap(), null);
             }
@@ -282,12 +288,26 @@ public final class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (readDriveReturn(intent)) return;
         if (readAccountIntent(intent)) return;
         readReminderIntent(intent);
         if (openReminders.get()) {
             showLocalMode();
             emitReminderEvent(REMINDERS_OPEN);
         }
+    }
+
+    /** The Drive consent ends in the browser; the signed-in account view claims the one-time grant. */
+    private boolean readDriveReturn(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        String finish = accountLinks.driveFinishUrl(intent.getDataString());
+        if (finish == null) return false;
+        intent.setData(null);
+        intent.setAction(null);
+        if (accountWebView == null) createAccountWebView();
+        showAccountMode();
+        accountWebView.loadUrl(finish);
+        return true;
     }
 
     private void readReminderIntent(Intent intent) {

@@ -27,6 +27,7 @@ import { bindMobileCardioForm, renderMobileCardioForm } from './mobile-cardio-fo
 import { bindStudyPlanForm, renderStudyPlanForm } from './study-plan-form.js';
 import { normalizeWaterSettings, renderHomeWidgets, rotateConsistencyTrack, waterSettingsFields } from './home-widgets.js';
 import { renderNewsFeedSurface } from './news-feed.js';
+import { libraryBack, libraryBusy, libraryReturnMessage, mountLibrary, renderLibrary } from './library.js';
 
 const content = document.querySelector('#content');
 const notice = document.querySelector('#notice');
@@ -155,6 +156,11 @@ try {
   }
 } catch {}
 if (account?.showWelcome || firstLocalWelcome) view = 'welcome';
+const libraryReturn = libraryReturnMessage(location.search);
+if (libraryReturn) {
+  if (view !== 'welcome') view = 'comics';
+  history.replaceState(history.state, '', location.pathname);
+}
 const referenceNav = enhancedWorkspace ? createReferenceNavigation({
   labels: moduleLabels,
   onNavigate: navigate,
@@ -249,7 +255,7 @@ function canRefreshAccount() {
   const active = document.activeElement;
   const editing = content.contains(active) && active.matches('input, textarea, select, [contenteditable]')
     && !(active.name === 'capture' && !active.value);
-  return account && !storageError && !document.hidden && !writing && !dialog.open && view !== 'welcome' && !editing;
+  return account && !storageError && !document.hidden && !writing && !dialog.open && view !== 'welcome' && !editing && !libraryBusy();
 }
 
 async function refreshAccount({ manual = false } = {}) {
@@ -797,6 +803,7 @@ const views = {
   today: todayView, tasks: tasksView, notes: notesView, habits: habitsView, finance: financeView, backup: backupView,
   modules: moduleDirectory, 'manage-modules': manageModulesView, appearance: appearanceView, board: kanbanView, events: calendarView, review: reviewView, focus: focusView, analytics: analyticsView,
   account: accountView, welcome: () => '<section class="onboarding" aria-label="Boas-vindas do Caderno"></section>',
+  comics: () => renderLibrary({ accountMode, account, html }),
 };
 
 function render() {
@@ -839,6 +846,7 @@ function render() {
   if (kanban) mountMobileKanban(kanban);
   if (view === 'events' && enhancedWorkspace) positionReferenceCalendar(content, calendarScroll);
   if (view === 'account') positionReferenceSettings(content);
+  if (view === 'comics' && account) mountLibrary(content.querySelector('[data-library-root]'), { account, html, notify });
   backInWelcome = view === 'welcome' ? mountOnboarding(content.firstElementChild, {
     firstName: account?.name.trim().split(/\s+/)[0] || 'Olá', html, moduleLabels, moduleGroups,
     finish: finishWelcome, parseTask: captureTask, preferences: { ...accountPreferences, hiddenModules },
@@ -877,6 +885,7 @@ function navigate(nextView, settingsSection) {
 }
 
 window.cadernoBack = () => {
+  if (libraryBack()) return true;
   if (dialog.open) {
     const studyBack = dialog.querySelector('[data-study-back]:not([hidden])');
     if (studyBack && !writing) {
@@ -2208,6 +2217,7 @@ if (newsBridge) {
   refreshNewsFeed();
 }
 render();
+if (libraryReturn) notify(...libraryReturn);
 if (fileBridge) {
   document.addEventListener('caderno-file-selected', receiveLocalAttachment);
   void receiveLocalAttachment();

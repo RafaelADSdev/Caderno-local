@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f1edf8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Caderno Local</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="./mobile-reminder-form.css">
   <link rel="stylesheet" href="./mobile-client-form.css">
   <link rel="stylesheet" href="./mobile-training-form.css">
+  <link rel="stylesheet" href="./library.css">
   <script src="./pixel-wave.js" defer></script>
   <script src="./chromatic-wave.js" defer></script>
   <script src="./color-picker.js" defer></script>

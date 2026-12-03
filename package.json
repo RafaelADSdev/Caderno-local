@@ -1,7 +1,7 @@
 {
   "name": "caderno-local",
   "productName": "Caderno Local",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "description": "Organizador pessoal offline para rotina, projetos, registros e finanças.",
@@ -9,7 +9,9 @@
   "scripts": {
     "start": "electron .",
     "start:web": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
     "test:accounts": "node --test test/accounts.test.mjs",
+    "test:library": "node --test test/library.test.mjs",
     "build:windows": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {

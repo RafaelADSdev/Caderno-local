@@ -45,6 +45,7 @@
 | **Planejamento** | Organize projetos, tarefas com prazo e prioridade, Kanban, calendário com eventos recorrentes, lembretes e metas. |
 | **Rotina** | Acompanhe hábitos, sono, hidratação, treinos, leituras, estudos e diário. |
 | **Finanças e trabalho** | Registre receitas e despesas, importe extratos CSV e acompanhe clientes, cobranças e tempo de foco. |
+| **HQs e PDFs** | Leia CBR, CBZ e PDF das pastas que você escolher no Google Drive, com capas, modo mangá, leitura offline e estatísticas de tempo. |
 | **Personalização** | Escolha quais módulos aparecem, ajuste a capa animada, a tipografia e o tema e alterne entre barra flutuante e menu lateral. |
 
 ### Experimente a captura rápida
@@ -65,6 +66,16 @@ O Caderno separa o título, o prazo, o horário, a etiqueta e a prioridade. Voc�
 
 Os registros da conta são salvos no servidor. Com o app aberto e conectado, as alterações aparecem automaticamente nos outros aparelhos. Para verificar na hora, use **Configurações → Conta → Atualizar registros**. A aparência e a navegação são preferências de cada aparelho.
 
+### HQs e PDFs do Google Drive
+
+1. Entre na sua conta e abra **HQs e PDFs** no catálogo de módulos.
+2. Toque em **Conectar Google Drive** e autorize no navegador. O Caderno pede acesso somente leitura.
+3. Em **Escolher pastas**, navegue por **Meu Drive**, **Compartilhados comigo** ou **Drives compartilhados** e adicione as pastas com suas HQs, mangás e PDFs.
+
+Subpastas e arquivos aparecem em ordem alfabética, com `Volume 2` antes de `Volume 10`. As capas de CBR e CBZ saem de um trecho do arquivo, sem baixar a HQ inteira. A capa de um PDF aparece pela miniatura do Drive ou depois que ele é aberto pela primeira vez. No leitor, toque nas laterais, deslize ou use as setas. **Mangá** inverte a direção e fica salvo por pasta, e **Guardar offline** mantém a HQ no aparelho para ler sem internet.
+
+O tempo é contado só com a página na tela e pausa depois de 3 minutos sem interação. A aba **Estatísticas** mostra o tempo total e por HQ, os últimos 30 dias, as sequências de dias, as médias por página e por HQ concluída, o horário em que você mais lê e o tempo por pasta. O progresso e as estatísticas são sincronizados entre o PC e o celular pela conta. As capas e as cópias offline ficam em cada aparelho.
+
 ### Modo offline e backup
 
 **Voltar ao modo local** abre o caderno salvo no aparelho. Para levar registros do modo local a uma conta ou a outro aparelho, exporte um JSON em **Backup** e restaure no destino. Os backups JSON da versão 1.0 continuam legíveis. A restauração substitui os registros atuais do destino. Exporte uma cópia deles primeiro se precisar preservá-los.
@@ -79,7 +90,7 @@ O Android também exibe manchetes atualizadas pela internet. A última lista car
 | **Windows** | Rode `npm ci` e `npm start`. Para gerar o instalador x64, use `npm run build:windows`. |
 | **Android** | No PowerShell, rode `.\android\build-apk.ps1` com JDK e Android SDK 36 (Build Tools 36.0.0). O Wrapper usa Gradle 9.3.1. |
 
-Para testar cadastro, acesso, isolamento e sincronização de contas, rode `npm run test:accounts`.
+Rode `npm test` para testar contas, sincronização e a biblioteca de HQs. Os testes cobrem a leitura de CBR em RAR4 e RAR5, de CBZ, o vínculo com o Drive e as estatísticas.
 
 <details>
 <summary>Conta hospedada, Google e configuração</summary>
@@ -95,5 +106,11 @@ Use [`.env.example`](.env.example) como modelo. Defina `CADERNO_ORIGIN` com o en
 - **E-mail e senha via Supabase.** Ative com `CADERNO_SUPABASE_PASSWORD=1` e use uma chave `anon` ou `publishable`. Contas confirmadas pelo Supabase podem entrar com essa identidade. Contas criadas com senha no Caderno continuam usando sua senha original.
 - **Confirmação e recuperação por e-mail.** Defina `CADERNO_MAIL_KEY` e `CADERNO_MAIL_FROM` com um remetente verificado no Resend. Em instalações HTTPS com Google e sem envio, o cadastro usa o Google para verificar o endereço e pode oferecer uma senha opcional do Caderno.
 - **Convite.** Defina `CADERNO_INVITATION` para exigir código nos novos cadastros com senha.
+
+### Biblioteca do Google Drive
+
+Ative a Google Drive API no projeto do Google Cloud e inclua o escopo `https://www.googleapis.com/auth/drive.readonly` na tela de consentimento. Crie um cliente OAuth do tipo **Aplicativo da Web** com o retorno `https://seu-caderno.example/drive/retorno` e defina `CADERNO_GOOGLE_CLIENT_ID`, `CADERNO_GOOGLE_CLIENT_SECRET` e `CADERNO_DRIVE_TOKEN_KEY`. O token de renovação fica cifrado no SQLite com essa chave. Os aparelhos recebem só tokens de acesso de curta duração.
+
+O escopo `drive.readonly` é restrito. Sem a verificação do Google, a tela de consentimento mostra um aviso de app não verificado e aceita até 100 usuários. No modo de teste, o acesso expira a cada 7 dias. A verificação exige uma avaliação de segurança anual. Leitores de CBR usam o unRAR da RARLab, veja [`web/vendor/README.md`](web/vendor/README.md).
 
 </details>

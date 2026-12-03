@@ -33,6 +33,31 @@ final class AndroidAccountLinks {
         return url != null && url.getRawQuery() != null && FLOW_QUERY.matcher(url.getRawQuery()).matches();
     }
 
+    boolean isDriveBrowserStart(String value) {
+        URI url = accountRoute(value, "/drive/browser");
+        return url != null && url.getRawQuery() != null && FLOW_QUERY.matcher(url.getRawQuery()).matches();
+    }
+
+    /** The comics library reads files from the Drive API and covers from Google's thumbnail host. */
+    static boolean isDriveResource(String value) {
+        URI url = parse(value);
+        if (url == null || !"https".equals(url.getScheme()) || url.getHost() == null
+                || url.getRawUserInfo() != null || port(url) != 443) return false;
+        String host = url.getHost().toLowerCase(java.util.Locale.ROOT);
+        return ("www.googleapis.com".equals(host) && url.getRawPath() != null && url.getRawPath().startsWith("/drive/v3/"))
+                || host.matches("lh\\d\\.googleusercontent\\.com");
+    }
+
+    /** Turns the browser's one-time Drive grant into the page that claims it with the signed-in session. */
+    String driveFinishUrl(String value) {
+        if (!isAvailable()) return null;
+        URI url = parse(value);
+        if (url == null || !"cadernolocal".equals(url.getScheme()) || !"drive".equals(url.getRawAuthority())
+                || !"/complete".equals(url.getRawPath()) || url.getRawFragment() != null
+                || url.getRawQuery() == null || !GRANT_QUERY.matcher(url.getRawQuery()).matches()) return null;
+        return origin + "/drive/finish?" + url.getRawQuery();
+    }
+
     boolean isLocalExit(String value) {
         URI url = accountRoute(value, "/auth/android/local");
         return url != null && url.getRawQuery() == null;

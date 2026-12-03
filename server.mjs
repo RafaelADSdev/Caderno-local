@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { backupLimit, loadState, saveState } from './web/model.js';
+import { createLibrary, googleSettings } from './library-server.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
 const hashPassword = promisify(scrypt);
@@ -41,6 +42,10 @@ const files = new Map([
   ['/finance-subscriptions.js', 'text/javascript'],
   ['/mobile-cardio-form.js', 'text/javascript'],
   ['/study-plan-form.js', 'text/javascript'],
+  ...['library', 'library-archive', 'library-drive', 'library-store', 'library-reader', 'library-stats', 'library-worker'].map((name) => [`/${name}.js`, 'text/javascript']),
+  ['/library.css', 'text/css'],
+  ['/vendor/unrar.js', 'text/javascript'], ['/vendor/unrar.wasm', 'application/wasm'],
+  ['/vendor/pdf.js', 'text/javascript'], ['/vendor/pdf.worker.js', 'text/javascript'],
   ['/icon.svg', 'image/svg+xml'], ['/geist-latin.woff2', 'font/woff2'],
 ]);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -95,7 +100,7 @@ function parseBody(req, limit) {
   });
 }
 
-export function createCadernoServer({ origin, database = ':memory:', sendMail, supabase, invitation = '' }) {
+export function createCadernoServer({ origin, database = ':memory:', sendMail, supabase, invitation = '', google }) {
   const publicUrl = new URL(origin);
   const secure = publicUrl.protocol === 'https:';
   if (!secure && (publicUrl.protocol !== 'http:' || publicUrl.hostname !== '127.0.0.1')) throw new Error('Use HTTPS ou o endereço local 127.0.0.1.');
@@ -183,8 +188,9 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
   let cleanAt = 0;
   const appIndex = readFileSync(join(folder, 'web', 'index.html'), 'utf8')
     .replace('<head>', '<head><meta name="caderno-accounts" content="enabled">')
-    .replace("connect-src 'none'", "connect-src 'self'");
+    .replace("connect-src 'none'", "connect-src 'self' https://www.googleapis.com");
   const accountPage = readFileSync(join(folder, 'web', 'account.html'), 'utf8');
+  const library = createLibrary({ db, publicUrl, secure, google, now, token, digest, json, redirect, html, underLimit });
 
   function cookie(name, value, maxAge, path = '/') {
     return `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -237,6 +243,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     if (time < cleanAt) return;
     for (const [key, entry] of attempts) if (entry.until < time) attempts.delete(key);
     for (const table of ['sessions', 'actions', 'oauth', 'android_oauth_start', 'android_oauth_grants']) q('DELETE FROM ' + table + ' WHERE expires<=?').run(time);
+    library.wipe(time);
     cleanAt = time + 300;
   }
 
@@ -433,7 +440,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://www.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     if (req.headers.host !== publicUrl.host) return json(res, 421, { error: 'Endereço inválido.' });
     const url = new URL(req.url, publicUrl);
@@ -443,6 +450,8 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     const fontAsset = /^\/fonts\/(?:inter|manrope|plusjakartasans|dmsans|atkinsonhyperlegible|ibmplexsans|outfit|lexend)-[12]\.woff2$/.test(path);
     if (isGet && (files.has(path) || fontAsset)) {
       const type = fontAsset ? 'font/woff2' : files.get(path);
+      // unrar's generated bindings call new Function. Only the archive worker, which has no DOM, may evaluate code.
+      if (path === '/library-worker.js') res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'");
       res.writeHead(200, { 'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type });
       return res.end(readFileSync(join(folder, 'web', path.slice(1))));
     }
@@ -484,6 +493,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
       }
       return json(res, 200, { state: storageDecode(row.data), revision: row.revision });
     }
+    if (await library.handle(req, res, { url, row, parseBody })) return;
     if (!['POST', 'PUT'].includes(req.method) || !path.startsWith('/api/')) return json(res, 404, { error: 'Página não encontrada.' });
     if (req.headers.origin !== publicUrl.origin || !(req.headers['content-type'] ?? '').startsWith('application/json')) return json(res, 403, { error: 'Pedido inválido.' });
     const authRoutes = ['/api/login','/api/register','/api/forgot','/api/reset','/api/confirm'];
@@ -640,7 +650,7 @@ function settings() {
   if (secure && !sendMail && !supabase?.password && !supabase?.providers.length) {
     throw new Error('Configure um remetente de e-mail ou um método de acesso do Supabase para usar HTTPS.');
   }
-  return { port, origin, database, sendMail, supabase, invitation: process.env.CADERNO_INVITATION };
+  return { port, origin, database, sendMail, supabase, invitation: process.env.CADERNO_INVITATION, google: googleSettings(process.env) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
