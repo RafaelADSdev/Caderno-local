@@ -8,4 +8,12 @@
         <item name="android:navigationBarColor">#272338</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <style name="TimerPanelTheme" parent="android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimAmount">0.36</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:windowElevation">0dp</item>
+    </style>
 </resources>

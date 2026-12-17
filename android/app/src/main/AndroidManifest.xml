@@ -29,6 +29,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".TimerPanelActivity"
+            android:theme="@style/TimerPanelTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
         <activity-alias
             android:name=".AccountCallback"
             android:enabled="${accountCallbackEnabled}"

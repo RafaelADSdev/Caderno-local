@@ -127,6 +127,9 @@ final class LiveIslandNotifier {
     private static final Handler CLOCK = new Handler(Looper.getMainLooper());
     private static Runnable ticker;
     private static Notification runningCard;
+    private static volatile Notification panelCard;
+
+    static Notification panelCard() { return panelCard; }
 
     private static void stopClock() {
         if (ticker != null) CLOCK.removeCallbacks(ticker);
@@ -140,6 +143,7 @@ final class LiveIslandNotifier {
     }
 
     static synchronized void cancel(Context context) {
+        panelCard = null;
         stopClock();
         context.getSystemService(NotificationManager.class).cancel(NOTIFICATION_ID);
     }
@@ -180,13 +184,14 @@ final class LiveIslandNotifier {
                 ? Color.parseColor(accentRaw)
                 : Color.rgb(105, 78, 159);
 
-        Intent openIntent = new Intent(context, MainActivity.class)
+        boolean workout = "workout".equals(kind);
+        boolean session = workout || "focus".equals(kind);
+        Intent openIntent = new Intent(context, session ? TimerPanelActivity.class : MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (session) openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent tapIntent = PendingIntent.getActivity(
                 context, 4200, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        boolean workout = "workout".equals(kind);
-        boolean session = workout || "focus".equals(kind);
         int symbol = workout ? R.drawable.ic_live_workout
                 : session ? R.drawable.ic_live_focus : R.drawable.ic_reminder_notification;
         Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
@@ -233,7 +238,10 @@ final class LiveIslandNotifier {
                 String label = clamp(actionObj.optString("label", "").trim(), 28);
                 if (!ACTION_ID.matcher(actionId).matches() || !isAllowedCommand(actionId) || label.isEmpty()) continue;
                 PendingIntent actionPending;
-                if ("finish-workout".equals(actionId)) {
+                if (session && "dismiss-island".equals(actionId)) {
+                    label = "Painel";
+                    actionPending = tapIntent;
+                } else if ("finish-workout".equals(actionId)) {
                     Intent activityAction = new Intent(context, MainActivity.class)
                             .setAction(ACTION_ISLAND)
                             .putExtra(EXTRA_COMMAND, actionId)
@@ -256,6 +264,7 @@ final class LiveIslandNotifier {
         }
 
         stopClock();
+        if (!session) panelCard = null;
         if (session) {
             final String activity = title;
             builder.setDeleteIntent(PendingIntent.getBroadcast(context, 4240,
@@ -296,6 +305,11 @@ final class LiveIslandNotifier {
                             if (countdown) builder.setTimeoutAfter(Math.max(1, whenMillis - now));
                             Bundle details = new Bundle();
                             details.putBoolean("android.requestPromotedOngoing", true);
+                            details.putString("caderno.kind", kind);
+                            details.putBoolean("caderno.running", hasLiveTimer);
+                            details.putLong("caderno.anchor", whenMillis);
+                            details.putInt("caderno.total", maxProgress);
+                            details.putInt("caderno.progress", progress);
                             details.putString("miui.focus.param", buildXiaomiFocusParam(kind, time, activity,
                                     time, timerMode, whenMillis, hasLiveTimer, first && expandFirst));
                             builder.addExtras(details);
@@ -303,6 +317,7 @@ final class LiveIslandNotifier {
                                 Notification card = builder.build();
                                 runningCard = card;
                                 manager.notify(NOTIFICATION_ID, card);
+                                panelCard = card;
                                 if (first && hasLiveTimer) IslandTimerService.begin(context);
                             } catch (SecurityException denied) {
                                 stopClock();
@@ -347,7 +362,12 @@ final class LiveIslandNotifier {
         fill.setShader(new LinearGradient(0, 0, 144, 144,
                 workout ? 0xff139a80 : 0xff9272ed, workout ? 0xff074c49 : 0xff43268e,
                 Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(0, 0, 144, 144, 38, 38, fill);
+        canvas.drawCircle(72, 72, 71, fill);
+        fill.setShader(null);
+        fill.setColor(0x77ffffff);
+        fill.setStyle(Paint.Style.STROKE);
+        fill.setStrokeWidth(3);
+        canvas.drawCircle(72, 72, 63, fill);
         Drawable glyph = context.getDrawable(symbol);
         if (glyph != null) {
             glyph.setBounds(25, 25, 119, 119);
