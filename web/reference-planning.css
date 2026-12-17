@@ -53,7 +53,7 @@
 .planning-segmented .planning-button[aria-pressed="true"] { background: var(--surface); color: var(--planning-accent); box-shadow: 0 1px 4px #2619441c; }
 .planning-segmented .planning-button:hover { color: var(--planning-accent); }
 
-.planning-calendar-surface { border: 1px solid var(--planning-stroke); border-radius: 15px; overflow: hidden; background: var(--surface); }
+.planning-calendar-surface { border: 1px solid var(--planning-stroke); border-radius: 15px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-card, 0 2px 8px #2012380c); }
 .reference-calendar[data-compact="false"] .planning-toolbar .planning-arrows { margin-inline-start: auto; }
 .planning-calendar-scroll { overflow: auto; }
 .planning-calendar-timeline { --calendar-columns: 7; --calendar-rail: 57px; --calendar-row: 48px; min-width: 720px; }

@@ -1,14 +1,15 @@
 .dialog.dialog-mobile-training,
 .dialog.dialog-mobile-cardio {
   width: min(34rem, calc(100vw - 2rem));
-  max-height: min(50rem, calc(100dvh - 2rem));
+  max-height: min(50rem, calc(100dvh - 2rem - var(--safe-top, env(safe-area-inset-top, 0px)) - var(--safe-bottom, env(safe-area-inset-bottom, 0px))));
   inset: 0;
   margin: auto;
   padding: 0;
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: 1.125rem;
   color: var(--ink);
   background: var(--surface);
+  box-shadow: var(--shadow-float, 0 18px 48px #180c2c38);
 }
 
 .dialog:is(.dialog-mobile-training, .dialog-mobile-cardio)::backdrop {

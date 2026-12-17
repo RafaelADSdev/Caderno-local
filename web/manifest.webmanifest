@@ -1,0 +1,26 @@
+{
+  "name": "Caderno Local",
+  "short_name": "Caderno",
+  "description": "Planeje o dia, acompanhe seus hábitos e tire projetos do papel.",
+  "lang": "pt-BR",
+  "start_url": "/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#110d1a",
+  "theme_color": "#f1edf8",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

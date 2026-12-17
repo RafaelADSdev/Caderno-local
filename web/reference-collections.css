@@ -130,6 +130,7 @@
   border: 1px solid var(--collection-line);
   border-radius: var(--collection-radius);
   background: var(--collection-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
 }
 .collection-summary dt { color: var(--collection-muted); font-size: .8125rem; }
 .collection-summary dd {
@@ -150,6 +151,7 @@
   border: 1px solid var(--collection-line);
   border-radius: var(--collection-radius);
   background: var(--collection-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
   text-align: center;
 }
 .collection-module[data-module="projects"] .collection-empty { min-height: 19rem; }
@@ -618,6 +620,33 @@
   border: 1px solid var(--collection-line);
   border-radius: var(--collection-radius);
   background: var(--collection-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
+}
+.collection-workout-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-block-end: 1rem;
+  border-color: color-mix(in srgb, #35a072 42%, var(--collection-line));
+  background: color-mix(in srgb, #35a072 9%, var(--collection-paper));
+}
+.collection-workout-live-info { display: grid; gap: .2rem; }
+.collection-workout-live-badge {
+  color: #1b6546;
+  font-size: .72rem;
+  font-weight: 740;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+:root[data-theme="dark"] .collection-workout-live-badge { color: #7ae2b3; }
+.collection-workout-clock {
+  margin: 0 auto 0 0;
+  color: var(--collection-text);
+  font-size: 1.45rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
 }
 .collection-subheading {
   display: flex;

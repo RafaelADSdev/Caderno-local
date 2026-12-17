@@ -3,9 +3,9 @@ import { quickCreateActions, referenceModuleIcon } from './reference-navigation.
 const tabs = [
   ['account', 'Conta', 'account', 'perfil nome e-mail sessão sair backup restauração exportar'],
   ['appearance', 'Aparência', 'appearance', 'tema clima fonte tipografia cor capa paleta'],
-  ['navigation', 'Navegação', 'catalog', 'barra flutuante dock menu lateral atalhos módulos personalizar criação rápida'],
+  ['navigation', 'Navegação', 'catalog', 'barra flutuante dock menu lateral atalhos módulos personalizar criação rápida ilha dynamic island hyperisland xiaomi iphone'],
   ['modules', 'Módulos', 'manage-modules', 'ocultar visibilidade catálogo início organizar'],
-  ['notifications', 'Notificações', 'reminders', 'lembretes avisos alerta vencimento tarefas'],
+  ['notifications', 'Notificações', 'reminders', 'lembretes avisos alerta vencimento tarefas ilha dynamic island hyperisland'],
   ['region', 'Idioma e região', 'events', 'português brasil moeda real dólar formatos data'],
   ['integrations', 'Integrações', 'files', 'arquivos json backup importar exportar dados'],
   ['shortcuts', 'Atalhos', 'focus', 'teclado ctrl k esc enter busca comando'],
@@ -57,6 +57,8 @@ function appearance({ preferences, climates, fonts, html }) {
 function navigation({ preferences, html, hiddenQuickActions }) {
   const shortcuts = quickCreateActions.map(([id, label, icon = id]) => `<label class="reference-settings-quick-option">${referenceModuleIcon(icon)}<span>${html(label)}</span><input type="checkbox" data-action="toggle-quick-create" value="${id}"${hiddenQuickActions.has(id) ? '' : ' checked'}></label>`).join('');
   return panel('Barra de navegação', 'Escolha onde aparecem os atalhos do Caderno.', preferencesField('Posição', 'nav', preferences.nav, [['floating', 'Barra flutuante'], ['fixed', 'Menu lateral']], html))
+    + panel('Ilha Dinâmica', 'Acompanhe foco, treinos, atividade fixada e ações rápidas no topo, na Dynamic Island (iPhone) e no HyperIsland (Xiaomi).',
+      `<div class="reference-settings-fields">${preferencesField('Exibição no topo', 'islandMode', preferences.islandMode ?? 'always', [['always', 'Sempre visível (resumo e ações)'], ['active', 'Apenas com atividade ao vivo'], ['off', 'Oculta']], html)}${preferencesField('Dynamic Island no iPhone (áudio)', 'islandAudio', preferences.islandAudio ?? 'silent', [['silent', 'Silencioso (manter na Ilha e Tela Bloqueada)'], ['ambient', 'Som ambiente suave de foco'], ['off', 'Desativado']], html)}</div>`)
     + panel('Criação rápida', 'Escolha quais atalhos aparecem ao tocar no botão + no celular.', `<div class="reference-settings-quick-options" aria-label="Atalhos de criação rápida" role="group">${shortcuts}</div>${buttons([['action', 'reset-quick-create', 'Restaurar atalhos padrão']])}`);
 }
 

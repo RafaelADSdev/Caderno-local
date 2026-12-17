@@ -13,4 +13,6 @@
     <string name="auth_browser_unavailable">Não foi possível abrir o navegador para entrar na conta.</string>
     <string name="attachment_unavailable">Não foi possível acessar o arquivo. Selecione-o novamente no Caderno.</string>
     <string name="attachment_default_name">Arquivo do aparelho</string>
+    <string name="island_channel">Ilha Dinâmica e atividades ao vivo</string>
+    <string name="island_channel_description">Foco, treinos, tarefa atual e ações rápidas na barra de status e HyperIsland.</string>
 </resources>

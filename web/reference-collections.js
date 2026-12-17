@@ -6,6 +6,7 @@ import { renderNewsFeedSurface } from './news-feed.js';
 import { renderCheckIn } from './reference-home.js';
 import { studyMinutes } from './study-plan-form.js';
 import { mealsPlannedFor, renderMealList } from './meal-plan.js';
+import { formatIslandClock, workoutElapsedSeconds } from './dynamic-island.js';
 
 const projectCategories = ['Pessoal', 'Acadêmico', 'Profissional', 'Freelance'];
 
@@ -563,7 +564,7 @@ function trainingRecord(row, html, actions) {
   </li>`;
 }
 
-function trainingView({ state, html, today, moduleRecord, controls, actions }) {
+function trainingView({ state, html, today, moduleRecord, controls, actions, workoutSession = null }) {
   const tab = controls.tab || 'analysis';
   const choices = [['analysis', 'Análise'], ['Musculação', 'Musculação'], ['Cardio', 'Cardio'], ['Mobilidade', 'Mobilidade'], ['history', 'Histórico']];
   const rows = latestFirst(state.training);
@@ -575,8 +576,21 @@ function trainingView({ state, html, today, moduleRecord, controls, actions }) {
   const recent = rows.filter((row) => row.date >= startKey && row.date <= today);
   const items = tab === 'analysis' ? recent : tab === 'history' ? rows : rows.filter((row) => trainingBuckets[tab]?.includes(row.category));
   const action = addButton('training', 'Registrar treino');
+  const liveAction = workoutSession?.active ? '' : `<button type="button" class="button button-secondary" data-action="workout-start" data-value="${tab === 'Cardio' ? 'Cardio' : tab === 'Mobilidade' ? 'Mobilidade' : 'Musculação'}">${icon('training')} Treino ao vivo</button>`;
   const cardioAction = `<button type="button" class="button button-secondary collection-training-cardio" data-action="add"
     data-collection="training" data-value="cardio">${icon('health')} Registrar cardio</button>`;
+  const liveBanner = workoutSession?.active ? `<section class="collection-subpanel collection-workout-live" aria-label="Treino em andamento">
+    <div class="collection-workout-live-info">
+      <span class="collection-workout-live-badge">${workoutSession.running ? 'Treino ao vivo' : 'Treino pausado'}</span>
+      <strong>${html(workoutSession.category || 'Treino livre')}</strong>
+    </div>
+    <p class="collection-workout-clock" data-workout-clock>${formatIslandClock(workoutElapsedSeconds(workoutSession))}</p>
+    <div class="collection-actions">
+      <button type="button" class="button button-secondary" data-action="workout-toggle">${workoutSession.running ? 'Pausar' : 'Retomar'}</button>
+      <button type="button" class="button collection-action" data-action="workout-finish">Finalizar e registrar</button>
+      <button type="button" class="button button-secondary" data-action="workout-cancel">Cancelar</button>
+    </div>
+  </section>` : '';
   const totals = (key) => recent.reduce((sum, row) => sum + row[key], 0);
   const volume = recent.reduce((sum, row) => sum + trainingVolume(row), 0);
   const progress = tab !== 'analysis' ? '' : trainingWeek(rows, today, html) + `<section class="collection-training-period" aria-label="Treinos no período">
@@ -589,7 +603,8 @@ function trainingView({ state, html, today, moduleRecord, controls, actions }) {
   const content = items.length ? recordList('training', items, 'list', renderRecord)
     : emptyBlock({ title: layouts.training.empty[0], description: layouts.training.empty[1], symbol: 'training', action: tab === 'Cardio' ? cardioAction : action });
   return `<div class="collection-module" data-module="training">
-    ${header({ label: 'Academia', description: 'Registre suas sessões e acompanhe a evolução dos treinos.', symbol: 'training', actions: action + cardioAction })}
+    ${header({ label: 'Academia', description: 'Registre suas sessões e acompanhe a evolução dos treinos.', symbol: 'training', actions: action + liveAction + cardioAction })}
+    ${liveBanner}
     <div class="collection-toolbar">${tabs(choices, tab, 'Seções de academia', html)}</div>
     ${progress}${tab === 'analysis' ? renderTrainingAnalysis({ rows, recent, today, period, selected: controls.strengthExercise, html }) : ''}${content}
   </div>`;
@@ -732,7 +747,7 @@ function liveNewsSection(newsFeed, html) {
   </section>`;
 }
 
-export function renderReferenceCollection(id, { state, html, moduleRecord, recordActions: actions, money, today, controls = {}, newsFeed = null, nativeFiles = false, clientStageLabels = {} }) {
+export function renderReferenceCollection(id, { state, html, moduleRecord, recordActions: actions, money, today, controls = {}, newsFeed = null, nativeFiles = false, clientStageLabels = {}, workoutSession = null }) {
   const definition = collections[id];
   const layout = layouts[id];
   if (!definition || !layout) return '';
@@ -740,7 +755,7 @@ export function renderReferenceCollection(id, { state, html, moduleRecord, recor
   if (id === 'home') return homeView({ state, html, controls, actions });
   if (id === 'studies' && controls.tab === 'flashcards') return flashcardView({ state, html, today, controls, actions });
   if (id === 'health') return healthView({ state, html, moduleRecord, today, controls });
-  if (id === 'training') return trainingView({ state, html, moduleRecord, today, controls, actions });
+  if (id === 'training') return trainingView({ state, html, moduleRecord, today, controls, actions, workoutSession });
   if (id === 'clients') return clientView({ state, html, moduleRecord, money, today, controls, actions, clientStageLabels });
   if (id === 'files') return filesView({ state, html, controls, actions, nativeFiles });
 

@@ -47,7 +47,9 @@ public final class MainActivity extends Activity {
     private static final String REMINDERS_OPEN = "document.dispatchEvent(new Event('caderno-reminders-open'))";
     private static final String REMINDERS_STATUS = "document.dispatchEvent(new Event('caderno-reminders-status'))";
     private static final String NEWS_CHANGED = "document.dispatchEvent(new Event('caderno-news-changed'))";
-    private static final String LOCAL_CSP = "default-src 'self'; img-src 'self' data:; "
+    private static final String ISLAND_ACTION = "document.dispatchEvent(new Event('caderno-island-action'))";
+    private static final String LOCAL_CSP = "default-src 'self'; img-src 'self' data: blob:; "
+            + "media-src 'self' data: blob:; manifest-src 'self'; "
             + "style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; "
             + "worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; "
             + "base-uri 'none'; form-action 'none'";
@@ -76,6 +78,7 @@ public final class MainActivity extends Activity {
     private LocalAttachments localAttachments;
     private NewsRepository news;
     private final Runnable newsListener = () -> runOnUiThread(this::notifyNewsChanged);
+    private final Runnable islandListener = () -> runOnUiThread(this::notifyIslandAction);
     private final AtomicBoolean openReminders = new AtomicBoolean();
 
     @Override
@@ -83,11 +86,13 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         readReminderIntent(getIntent());
+        readIslandIntent(getIntent());
         backupDocuments = new BackupDocuments(this, savedInstanceState);
         localAttachments = new LocalAttachments(this, () -> emitReminderEvent(
                 "document.dispatchEvent(new Event('caderno-file-selected'))"));
         news = NewsRepository.get(this);
         news.addListener(newsListener);
+        LiveIslandNotifier.setListener(islandListener);
         webView = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         rootLayout = root;
@@ -113,6 +118,7 @@ public final class MainActivity extends Activity {
         }
         configureWebView();
         ReminderScheduler.prepareChannel(this);
+        LiveIslandNotifier.prepareChannel(this);
         webView.loadUrl(HOME_PAGE);
         if (!readAccountIntent(getIntent()) && !readDriveReturn(getIntent()) && !openReminders.get() && savedInstanceState != null
                 && savedInstanceState.getBoolean(ACCOUNT_WAS_VISIBLE)) openAccount();
@@ -159,6 +165,7 @@ public final class MainActivity extends Activity {
                 if (!HOME_PAGE.equals(url)) return;
                 notifyReminderStatus();
                 notifyNewsChanged();
+                notifyIslandAction();
                 if (openReminders.get()) emitReminderEvent(REMINDERS_OPEN);
             }
         });
@@ -183,6 +190,7 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new ReminderBridge(), "CadernoAndroidReminders");
         webView.addJavascriptInterface(new NewsBridge(), "CadernoAndroidNews");
         webView.addJavascriptInterface(new AttachmentsBridge(), "CadernoAndroidFiles");
+        webView.addJavascriptInterface(new IslandBridge(), "CadernoAndroidIsland");
         if (accountLinks.isAvailable()) webView.addJavascriptInterface(new AccountBridge(), "CadernoAndroidAccount");
     }
 
@@ -228,7 +236,13 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", 403,
                         "Forbidden", Collections.emptyMap(), null);
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (accountLinks.isAccountUrl(url)) notifyIslandAction();
+            }
         });
+        accountWebView.addJavascriptInterface(new IslandBridge(), "CadernoAndroidIsland");
         rootLayout.addView(accountWebView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
@@ -283,6 +297,7 @@ public final class MainActivity extends Activity {
         NewsRefreshService.schedule(this);
         news.refresh(false, null, null);
         notifyNewsChanged();
+        notifyIslandAction();
     }
 
     @Override
@@ -290,6 +305,7 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         if (readDriveReturn(intent)) return;
         if (readAccountIntent(intent)) return;
+        readIslandIntent(intent);
         readReminderIntent(intent);
         if (openReminders.get()) {
             showLocalMode();
@@ -317,6 +333,14 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void readIslandIntent(Intent intent) {
+        if (intent != null && LiveIslandNotifier.ACTION_ISLAND.equals(intent.getAction())) {
+            String command = intent.getStringExtra(LiveIslandNotifier.EXTRA_COMMAND);
+            LiveIslandNotifier.enqueueAction(getApplicationContext(), command);
+            intent.setAction(null);
+        }
+    }
+
     private void refreshReminderStatus() {
         Context application = getApplicationContext();
         ReminderScheduler.runAsync(() -> {
@@ -332,6 +356,16 @@ public final class MainActivity extends Activity {
     private void notifyNewsChanged() {
         if (!isDestroyed() && !isFinishing() && webView != null && HOME_PAGE.equals(webView.getUrl())) {
             webView.evaluateJavascript(NEWS_CHANGED, null);
+        }
+    }
+
+    private void notifyIslandAction() {
+        if (isDestroyed() || isFinishing()) return;
+        if (webView != null && HOME_PAGE.equals(webView.getUrl())) {
+            webView.evaluateJavascript(ISLAND_ACTION, null);
+        }
+        if (accountWebView != null && accountLinks.isAccountUrl(accountWebView.getUrl())) {
+            accountWebView.evaluateJavascript(ISLAND_ACTION, null);
         }
     }
 
@@ -359,7 +393,15 @@ public final class MainActivity extends Activity {
     }
 
     private void requestReminderNotifications() {
-        if (ReminderScheduler.notificationsAllowed(this)) return;
+        requestNotificationsForChannel(ReminderScheduler.CHANNEL_ID, ReminderScheduler.notificationsAllowed(this));
+    }
+
+    private void requestIslandNotifications() {
+        requestNotificationsForChannel(LiveIslandNotifier.CHANNEL_ID, LiveIslandNotifier.notificationsAllowed(this));
+    }
+
+    private void requestNotificationsForChannel(String channelId, boolean allowed) {
+        if (allowed) return;
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
@@ -373,7 +415,7 @@ public final class MainActivity extends Activity {
         Intent settings = new Intent(appNotificationsOn ? Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
                 : Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-        if (appNotificationsOn) settings.putExtra(Settings.EXTRA_CHANNEL_ID, ReminderScheduler.CHANNEL_ID);
+        if (appNotificationsOn) settings.putExtra(Settings.EXTRA_CHANNEL_ID, channelId);
         openReminderSettings(settings);
     }
 
@@ -398,6 +440,8 @@ public final class MainActivity extends Activity {
                     case "css" -> "text/css";
                     case "js" -> "text/javascript";
                     case "svg" -> "image/svg+xml";
+                    case "png" -> "image/png";
+                    case "webmanifest" -> "application/manifest+json";
                     case "woff2" -> "font/woff2";
                     default -> null;
                 };
@@ -457,15 +501,18 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         news.removeListener(newsListener);
+        LiveIslandNotifier.setListener(null);
         backupDocuments.close();
         webView.removeJavascriptInterface("CadernoAndroid");
         webView.removeJavascriptInterface("CadernoAndroidReminders");
         webView.removeJavascriptInterface("CadernoAndroidNews");
         webView.removeJavascriptInterface("CadernoAndroidFiles");
+        webView.removeJavascriptInterface("CadernoAndroidIsland");
         webView.removeJavascriptInterface("CadernoAndroidAccount");
         rootLayout.removeView(webView);
         webView.destroy();
         if (accountWebView != null) {
+            accountWebView.removeJavascriptInterface("CadernoAndroidIsland");
             rootLayout.removeView(accountWebView);
             accountWebView.destroy();
         }
@@ -586,6 +633,35 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void remove(String id) {
             runOnUiThread(() -> localAttachments.remove(id));
+        }
+    }
+
+    private final class IslandBridge {
+        @JavascriptInterface
+        public String getStatus() {
+            return LiveIslandNotifier.getStatus(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String sync(String payload) {
+            return LiveIslandNotifier.sync(getApplicationContext(), payload);
+        }
+
+        @JavascriptInterface
+        public void clear() {
+            LiveIslandNotifier.cancel(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String consumeActions() {
+            return LiveIslandNotifier.consumeActions(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void requestNotifications() {
+            runOnUiThread(() -> {
+                if (!isDestroyed() && !isFinishing()) requestIslandNotifications();
+            });
         }
     }
 }

@@ -122,7 +122,7 @@ function options(list, selected, html) {
 }
 
 export function renderReferenceFocus({
-  state, heading, html, focusDeadline, focusMinutes, clockText, focusPanelOpen, focusTarget = '', focusGoal = '', focusDailyGoal = 240, focusSeconds = focusMinutes * 60, now = new Date(),
+  state, heading, html, focusDeadline, focusMinutes, clockText, focusPanelOpen, focusMinimized = false, focusTarget = '', focusGoal = '', focusDailyGoal = 240, focusSeconds = focusMinutes * 60, now = new Date(),
 }) {
   const today = dateKey(now);
   const focusTime = typeof clockText === 'function' ? clockText() : clockText;
@@ -134,16 +134,22 @@ export function renderReferenceFocus({
   const targets = groups.map(([label, kind, rows]) => [label, rows.map((item) => [`${kind}:${item.id}`, item.title])]);
   const selectedTitle = targets.flatMap(([, rows]) => rows).find(([key]) => key === focusTarget)?.[1] || '';
   const paused = focusSeconds > 0 && focusSeconds < focusMinutes * 60;
-  if (focusDeadline) return `<section class="reference-insights insight-focus-active" aria-label="Sessão de foco">
+  if (focusDeadline && !focusMinimized) return `<section class="reference-insights insight-focus-active" aria-label="Sessão de foco">
     <h1 class="sr-only">Produtividade</h1><div>${selectedTitle ? `<p>${html(selectedTitle)}</p>` : ''}${clock}
-    <div class="insight-focus-actions">${action('Pausar sessão', 'focus-toggle', 'insight-primary')}${action('Reiniciar', 'focus-reset')}</div></div>
+    <div class="insight-focus-actions">${action('Pausar sessão', 'focus-toggle', 'insight-primary')}${action('Minimizar para a Ilha', 'focus-minimize')}${action('Concluir agora', 'focus-complete-now')}${action('Reiniciar', 'focus-reset')}</div></div>
   </section>`;
+  const minimizedBanner = focusDeadline && focusMinimized ? `<section class="insight-focus-live-banner" aria-label="Sessão ativa na Ilha">
+    <div><span class="insight-focus-live-badge">Sessão ativa na Ilha</span><strong>${html(selectedTitle || 'Foco livre')}</strong></div>
+    <p id="focus-clock" class="insight-focus-clock" role="timer">${html(focusTime)}</p>
+    <div class="insight-focus-actions">${action('Tela cheia', 'focus-expand', 'insight-primary')}${action('Pausar', 'focus-toggle')}${action('Concluir agora', 'focus-complete-now')}</div>
+  </section>` : '';
   const dayMinutes = recentDays(14, now).map((day) => ({ day, value: activity(state, day, day).focus }));
   const best = dayMinutes.reduce((leading, item) => !leading || item.value > leading.value ? item : leading, null);
   const recent = activity(state, shiftDay(today, -6), today);
   const todayMinutes = dayMinutes.at(-1).value;
   return `<section class="reference-insights">
     ${heading('Produtividade', 'Escolha uma atividade e inicie o temporizador.', `<button type="button" class="insight-button insight-goal-chip" data-action="configure-focus-goal">Meta diária <strong>${duration(focusDailyGoal)}</strong></button>`)}
+    ${minimizedBanner}
     <section class="insight-focus-hero">
       <span aria-hidden="true">◷</span><h2>Escolha no que focar</h2><p>Vincule uma atividade e uma meta ou inicie uma sessão de foco livre.</p>
       <details class="insight-focus-setup"${focusPanelOpen || focusMinutes !== 25 || focusTarget || focusGoal ? ' open' : ''}>
@@ -153,7 +159,7 @@ export function renderReferenceFocus({
           <label>Meta<select id="focus-goal"><option value="">Sem meta</option>${options(state.goals.map((item) => [item.id, item.title]), focusGoal, html)}</select></label>
           <label>Duração<select id="focus-length">${options([5, 15, 25, 45, 60].map((value) => [String(value), `${value} min`]), String(focusMinutes), html)}</select></label>
         </div>
-        ${clock}<div class="insight-focus-actions">${action(paused ? 'Retomar sessão' : 'Iniciar sessão', 'focus-toggle', 'insight-primary')}${action('Reiniciar', 'focus-reset')}</div>
+        ${focusDeadline ? '' : clock}<div class="insight-focus-actions">${action(focusDeadline ? 'Pausar sessão' : paused ? 'Retomar sessão' : 'Iniciar sessão', 'focus-toggle', 'insight-primary')}${focusDeadline ? action('Concluir agora', 'focus-complete-now') : ''}${action('Reiniciar', 'focus-reset')}</div>
       </details>
       <p class="insight-focus-totals">${tasks.length} tarefas abertas · ${studies.length} estudos em andamento · ${duration(todayMinutes)} hoje</p>
     </section>

@@ -46,6 +46,8 @@ const files = new Map([
   ['/library.css', 'text/css'],
   ['/vendor/unrar.js', 'text/javascript'], ['/vendor/unrar.wasm', 'application/wasm'],
   ['/vendor/pdf.js', 'text/javascript'], ['/vendor/pdf.worker.js', 'text/javascript'],
+  ['/dynamic-island.js', 'text/javascript'], ['/dynamic-island.css', 'text/css'],
+  ['/manifest.webmanifest', 'application/manifest+json'], ['/apple-touch-icon.png', 'image/png'],
   ['/icon.svg', 'image/svg+xml'], ['/geist-latin.woff2', 'font/woff2'],
 ]);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -440,7 +442,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://www.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data: blob:; manifest-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://www.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     if (req.headers.host !== publicUrl.host) return json(res, 421, { error: 'Endereço inválido.' });
     const url = new URL(req.url, publicUrl);

@@ -97,7 +97,15 @@ function taskDetails(task, today, html) {
     ${task.due ? `<time class="reference-task-date${overdue ? ' is-overdue' : ''}" datetime="${html(task.due)}">${referenceModuleIcon('events')} ${html(dayFormat.format(parseDay(task.due)))}${task.time ? ` · ${html(task.time)}` : ''}</time>` : ''}`;
 }
 
-function taskRow(task, today, html, order) {
+function pinButton(kind, item, pinnedIsland, html, compact = true) {
+  const isPinned = pinnedIsland?.kind === kind && pinnedIsland?.id === item.id;
+  const id = html(item.id);
+  const title = html(item.title);
+  const label = isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha';
+  return `<button type="button" class="${compact ? 'reference-pin-button' : 'button button-secondary reference-pin-button'}" data-action="pin-island" data-kind="${kind}" data-id="${id}" aria-pressed="${isPinned}" aria-label="${label}: ${title}" title="${label}">${referenceModuleIcon('pin')}${compact ? '' : `<span>${isPinned ? 'Fixado' : 'Ilha'}</span>`}</button>`;
+}
+
+function taskRow(task, today, html, order, pinnedIsland) {
   const id = html(task.id);
   const title = html(task.title);
   const reorder = (direction, symbol, label) => `<button type="button" class="reference-task-order-button" data-action="reference-task-order" data-id="${id}" data-value="${direction}" aria-label="${label}: ${title}" title="${label}"${order[direction] ? '' : ' disabled'}>${symbol}</button>`;
@@ -105,13 +113,13 @@ function taskRow(task, today, html, order) {
     <input type="checkbox" data-action="check-task" data-id="${id}" ${task.done ? 'checked' : ''} aria-label="${task.done ? 'Reabrir' : 'Concluir'} ${html(task.title)}">
     ${editTitle(task, html)}
     <div class="reference-task-meta">${taskDetails(task, today, html)}</div>
-    <div class="reference-task-row-actions">${order ? reorder('previous', '↑', 'Mover tarefa para cima') + reorder('next', '↓', 'Mover tarefa para baixo') : ''}<button type="button" class="reference-task-delete" data-action="delete" data-collection="tasks" data-id="${id}" aria-label="Excluir ${title}" title="Excluir tarefa">${referenceModuleIcon('close')}</button></div>
+    <div class="reference-task-row-actions">${task.done ? '' : pinButton('task', task, pinnedIsland, html, true)}${order ? reorder('previous', '↑', 'Mover tarefa para cima') + reorder('next', '↓', 'Mover tarefa para baixo') : ''}<button type="button" class="reference-task-delete" data-action="delete" data-collection="tasks" data-id="${id}" aria-label="Excluir ${title}" title="Excluir tarefa">${referenceModuleIcon('close')}</button></div>
   </li>`;
 }
 
-function kanbanCard(task, today, html) {
+function kanbanCard(task, today, html, pinnedIsland) {
   return `<article class="reference-kanban-card" draggable="true" data-task-card="${html(task.id)}">
-    <div class="reference-kanban-card-title">${editTitle(task, html)}<button type="button" class="reference-kanban-drag" aria-label="Mover tarefa: ${html(task.title)}" aria-expanded="false">⠿</button></div>
+    <div class="reference-kanban-card-title">${editTitle(task, html)}<div class="reference-kanban-card-controls">${task.done ? '' : pinButton('task', task, pinnedIsland, html, true)}<button type="button" class="reference-kanban-drag" aria-label="Mover tarefa: ${html(task.title)}" aria-expanded="false">⠿</button></div></div>
     <div class="reference-task-meta">${taskDetails(task, today, html)}</div>
     <details class="reference-kanban-move"><summary>Mover para…</summary>
       <select data-action="move-task" data-id="${html(task.id)}" aria-label="Etapa de ${html(task.title)}">${taskStatuses.map((status) => `<option value="${html(status)}" ${task.status === status ? 'selected' : ''}>${html(taskStatusLabel(status))}</option>`).join('')}</select>
@@ -225,7 +233,7 @@ export function mountMobileKanban(boardRoot) {
   }
 }
 
-export function renderReferenceTaskResults({ state, html, today, options: filters, board = false }) {
+export function renderReferenceTaskResults({ state, html, today, options: filters, board = false, pinnedIsland = null }) {
   const options = { ...taskDefaults, ...filters };
   const tasks = filterTasks(state, today, options, board);
   const asBoard = board || options.display === 'board';
@@ -246,7 +254,7 @@ export function renderReferenceTaskResults({ state, html, today, options: filter
         : '<p class="reference-kanban-drop"><span>Solte itens aqui</span><span class="reference-kanban-empty-mobile">Nada aqui. Arraste a alça de um cartão ou use “Mover para…”.</span></p>';
       return `<section class="reference-kanban-column" id="reference-kanban-stage-${index}" data-task-drop="${html(status)}" data-stage="${index}" data-mobile-active="${status === active}" aria-label="${html(taskStatusLabel(status))}">
         <h2><i aria-hidden="true"></i>${html(taskStatusLabel(status))}<span>${cards.length}</span></h2>
-        <div class="reference-kanban-cards">${cards.length ? cards.map((task) => kanbanCard(task, today, html)).join('') : empty}</div>
+        <div class="reference-kanban-cards">${cards.length ? cards.map((task) => kanbanCard(task, today, html, pinnedIsland)).join('') : empty}</div>
       </section>`;
     }).join('')}<div class="reference-kanban-targets" aria-hidden="true" hidden><strong>Solte em uma etapa</strong><div>${taskStatuses.map((status) => `<span data-kanban-target="${html(status)}">${html(taskStatusLabel(status))}</span>`).join('')}</div></div></div>`;
   }
@@ -262,11 +270,11 @@ export function renderReferenceTaskResults({ state, html, today, options: filter
     return rows.length ? `<section class="reference-task-group" data-stage="${index}"><h2><i aria-hidden="true"></i>${html(taskStatusLabel(status))}<span>${rows.length}</span></h2><ul>${rows.map((task, rowIndex) => taskRow(task, today, html, options.order === 'manual' ? {
       previous: rowIndex > 0,
       next: rowIndex < rows.length - 1,
-    } : null)).join('')}</ul></section>` : '';
+    } : null, pinnedIsland)).join('')}</ul></section>` : '';
   }).join('');
 }
 
-export function renderReferenceTasks({ state, html, heading, today, options: filters, board = false }) {
+export function renderReferenceTasks({ state, html, heading, today, options: filters, board = false, pinnedIsland = null }) {
   const options = { ...taskDefaults, ...filters };
   const pending = state.tasks.filter((task) => !task.done);
   const due = pending.filter((task) => task.due === today).length;
@@ -274,7 +282,7 @@ export function renderReferenceTasks({ state, html, heading, today, options: fil
   const title = board ? 'Kanban' : 'Tarefas';
   const description = board ? 'Todas as tarefas, de todos os projetos, num só quadro. Arraste para mudar o status.' : `${pending.length} abertas · ${due} para hoje · ${late} atrasadas`;
   const modes = board ? '' : `<div class="reference-task-segments" role="group" aria-label="Exibição das tarefas">${optionButtons('display', [['list', 'Lista'], ['board', 'Kanban']], options.display, html)}</div>`;
-  const input = { state, html, options, today, board };
+  const input = { state, html, options, today, board, pinnedIsland };
   return `<div class="reference-tasks">
     ${heading(title, description, modes + addButton('tasks', 'Nova tarefa'))}
     ${board ? '' : folderControls(input)}
@@ -324,7 +332,7 @@ function habitWindow(habit, days) {
   return { habit, completed: history.filter(({ checked }) => checked).length, earned, expected, longest, history };
 }
 
-export function renderReferenceHabits({ state, html, heading, habitButton, recordActions, dateLabel }) {
+export function renderReferenceHabits({ state, html, heading, habitButton, recordActions, dateLabel, pinnedIsland = null }) {
   const days = recentDays(28);
   const today = days.at(-1);
   const habits = state.habits.filter((habit) => !habit.group).map((habit) => habitWindow(habit, days));
@@ -336,14 +344,18 @@ export function renderReferenceHabits({ state, html, heading, habitButton, recor
   const expected = habits.reduce((sum, habit) => sum + habit.expected, 0);
   const rate = expected ? Math.round(100 * complete / expected) : 0;
   const longest = habits.reduce((max, habit) => Math.max(max, habit.longest), 0);
-  const card = ({ habit, completed, history }) => `<article class="reference-habit-card" data-accent-color="${html(habit.color ?? 'green')}">
+  const card = ({ habit, completed, history }) => {
+    const todayState = history.at(-1);
+    const showPin = todayState.scheduled && !todayState.checked;
+    return `<article class="reference-habit-card" data-accent-color="${html(habit.color ?? 'green')}">
       <div class="reference-habit-card-heading"><h2>${html(habit.title)}</h2><span>${completed} de 28 dias${habit.reminder ? ' · ' + html(habit.reminder) : ''}</span></div>
       <div class="reference-habit-days" aria-label="Histórico dos últimos 28 dias">${history.map(({ day, checked }) => {
         const label = `${dateLabel(day)} · ${checked ? 'feito' : 'sem registro'}`;
         return `<span class="reference-habit-day${checked ? ' is-checked' : ''}" role="img" title="${label}" aria-label="${label}"></span>`;
       }).join('')}</div>
-      <div class="reference-habit-actions">${habitButton(habit, today)}${recordActions('habits', habit)}</div>
+      <div class="reference-habit-actions">${habitButton(habit, today)}${showPin ? pinButton('habit', habit, pinnedIsland, html, false) : ''}${recordActions('habits', habit)}</div>
     </article>`;
+  };
   const grouped = groups.map((group) => {
     const children = habits.filter(({ habit }) => habit.parent === group.id);
     const done = children.filter(({ history }) => history.at(-1).checked).length;

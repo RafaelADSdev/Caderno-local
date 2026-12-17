@@ -2,6 +2,7 @@ import { moduleLabels } from './modules.js';
 import { dateKey, monthSummary, parseDay, recentDays } from './model.js';
 import { referenceModuleIcon } from './reference-navigation.js';
 import { renderNewsFeedSurface } from './news-feed.js';
+import { formatIslandClock, workoutElapsedSeconds } from './dynamic-island.js';
 
 const moods = [
   ['Tenso', '😞'], ['Cansado', '🙁'], ['Neutro', '😐'], ['Bem', '🙂'], ['Muito bem', '😄'],
@@ -345,7 +346,7 @@ function renderHabitCard(habits, today, html) {
 
 export function renderReferenceHome({
   name, greeting, dateLabel, coverShift, state, hiddenModules, pending, today, month, agenda, upcoming = agenda,
-  html, money, taskList, captureKind = 'task', todayExtras = [], rhythmExtras = [], newsFeed = null,
+  html, money, taskList, captureKind = 'task', todayExtras = [], rhythmExtras = [], newsFeed = null, workoutSession = null,
 }) {
   const checkIn = state.diary.find((entry) => entry.id === 'checkin-' + today);
   const workout = latestDated(state.training);
@@ -371,9 +372,15 @@ export function renderReferenceHome({
     byModule('tasks', icon('tasks'), 'Tarefas', pending.length ? taskList(pending.slice(0, 3), true)
       : emptyCard('tasks', 'Nenhuma tarefa pendente', '', add('tasks', 'Criar tarefa')), pending.length ? add('tasks', '+ Nova tarefa') : ''),
     byModule('events', icon('events'), 'Agenda', renderAgenda(upcoming, today, html), go('events', 'Calendário')),
-    byModule('training', icon('training'), 'Último treino', workout
+    byModule('training', icon('training'), 'Último treino', `${workoutSession?.active ? `<div class="home-workout-live">
+        <div><span>${workoutSession.running ? 'Treino ao vivo' : 'Treino pausado'}</span><strong data-workout-clock>${formatIslandClock(workoutElapsedSeconds(workoutSession))}</strong></div>
+        <div class="home-workout-live-actions">
+          <button type="button" class="home-text-button" data-action="workout-toggle">${workoutSession.running ? 'Pausar' : 'Retomar'}</button>
+          <button type="button" class="home-text-button" data-action="workout-finish">Finalizar</button>
+        </div>
+      </div>` : ''}${workout
       ? homeList([workout], (row) => [readableDate(row.date), row.category, row.minutes ? minutesLabel(row.minutes) : ''].filter(Boolean).join(' · '), html, 'training')
-      : emptyCard('training', 'Nenhum treino registrado', 'Adicione uma sessão para acompanhar sua evolução.', add('training', 'Registrar treino')), go('training', 'Academia')),
+      : workoutSession?.active ? '' : emptyCard('training', 'Nenhum treino registrado', 'Adicione uma sessão para acompanhar sua evolução.', add('training', 'Registrar treino'))}`, `<div class="home-card-header-actions">${workoutSession?.active ? '' : '<button type="button" class="home-text-button" data-action="workout-start" data-value="Musculação">Ao vivo</button>'}${go('training', 'Academia')}</div>`),
     ...todayExtras,
   ], '', `<button type="button" class="home-customize" data-view="manage-modules"><span aria-hidden="true">⚙</span> Personalizar</button>`)}
       ${grid('Progresso', [

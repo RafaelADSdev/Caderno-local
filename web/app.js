@@ -28,6 +28,7 @@ import { bindStudyPlanForm, renderStudyPlanForm } from './study-plan-form.js';
 import { normalizeWaterSettings, renderHomeWidgets, rotateConsistencyTrack, waterSettingsFields } from './home-widgets.js';
 import { renderNewsFeedSurface } from './news-feed.js';
 import { libraryBack, libraryBusy, libraryReturnMessage, mountLibrary, renderLibrary } from './library.js';
+import { createDynamicIsland, formatIslandClock, workoutElapsedSeconds } from './dynamic-island.js';
 
 const content = document.querySelector('#content');
 const notice = document.querySelector('#notice');
@@ -67,6 +68,7 @@ let focusDeadline = 0;
 let focusTarget = '';
 let focusGoal = '';
 let focusPanelOpen = false;
+let focusMinimized = false;
 let completedFocus;
 let weekOffset = 0;
 let settingsTab = 'account';
@@ -133,7 +135,7 @@ try {
   if (Number.isSafeInteger(dailyMinutes) && dailyMinutes >= 1 && dailyMinutes <= 1440) focusDailyGoal = dailyMinutes;
 } catch {}
 let firstLocalWelcome = false;
-let accountPreferences = { shift: 0, climate: 'dark', font: 0, nav: 'floating', currency: 'BRL' };
+let accountPreferences = { shift: 0, climate: 'dark', font: 0, nav: 'floating', currency: 'BRL', islandMode: 'always', islandAudio: 'silent' };
 try {
   const savedColor = localStorage.getItem(preference('cor'));
   const saved = Number(savedColor ?? (accountMode ? 65 : 245));
@@ -151,8 +153,30 @@ try {
       font: Object.hasOwn(fonts, preferences.font) ? preferences.font : 0,
       nav: preferences.nav === 'fixed' ? 'fixed' : 'floating',
       currency: Object.hasOwn(currencies, preferences.currency) ? preferences.currency : 'BRL',
+      islandMode: ['always', 'active', 'off'].includes(preferences.islandMode) ? preferences.islandMode : 'always',
+      islandAudio: ['silent', 'ambient', 'off'].includes(preferences.islandAudio) ? preferences.islandAudio : 'silent',
     };
     applyAccountAppearance();
+  }
+} catch {}
+const pinnedKey = preference('ilha-fixado');
+const workoutKey = preference('treino-ativo');
+let pinnedIsland = null;
+let workoutSession = null;
+try {
+  const savedPin = JSON.parse(localStorage.getItem(pinnedKey) ?? 'null');
+  if (savedPin && ['task', 'habit'].includes(savedPin.kind) && typeof savedPin.id === 'string' && savedPin.id) {
+    pinnedIsland = { kind: savedPin.kind, id: savedPin.id };
+  }
+  const savedWorkout = JSON.parse(localStorage.getItem(workoutKey) ?? 'null');
+  if (savedWorkout?.active) {
+    workoutSession = {
+      active: true,
+      running: Boolean(savedWorkout.running),
+      category: typeof savedWorkout.category === 'string' && savedWorkout.category ? savedWorkout.category : 'Musculação',
+      startedAt: Number.isFinite(savedWorkout.startedAt) ? savedWorkout.startedAt : Date.now(),
+      accumulatedSeconds: Math.max(0, Math.floor(Number(savedWorkout.accumulatedSeconds) || 0)),
+    };
   }
 } catch {}
 if (account?.showWelcome || firstLocalWelcome) view = 'welcome';
@@ -168,6 +192,23 @@ const referenceNav = enhancedWorkspace ? createReferenceNavigation({
   onCustomize: () => navigate('account', 'navigation'),
   hiddenQuickActions,
 }) : null;
+let islandController;
+
+function savePinnedIsland(next) {
+  pinnedIsland = next;
+  try {
+    if (next) localStorage.setItem(pinnedKey, JSON.stringify(next));
+    else localStorage.removeItem(pinnedKey);
+  } catch {}
+}
+
+function saveWorkoutSession(next) {
+  workoutSession = next;
+  try {
+    if (next) localStorage.setItem(workoutKey, JSON.stringify(next));
+    else localStorage.removeItem(workoutKey);
+  } catch {}
+}
 
 function money(cents) { return formatMoney(cents, accountPreferences.currency); }
 
@@ -185,6 +226,8 @@ function setAppearancePreference(key, value) {
   const valid = {
     climate: Object.hasOwn(climates, value), font: Object.hasOwn(fonts, value),
     nav: ['floating', 'fixed'].includes(value), currency: Object.hasOwn(currencies, value),
+    islandMode: ['always', 'active', 'off'].includes(value),
+    islandAudio: ['silent', 'ambient', 'off'].includes(value),
   };
   if (!valid[key]) return;
   const next = { ...accountPreferences, [key]: key === 'font' ? Number(value) : value };
@@ -385,10 +428,14 @@ function taskList(rows, readOnly = false) {
   return `<ul class="record-list">${rows.map((task) => {
     const marker = [task.due ? dateLabel(task.due) : 'Sem prazo', task.time, task.priority !== 'Normal' ? task.priority : '', task.tag && '#' + task.tag].filter(Boolean).map(html).join(' · ');
     const overdue = !task.done && task.due && task.due < dateKey();
+    const isPinned = pinnedIsland?.kind === 'task' && pinnedIsland?.id === task.id;
+    const pinBtn = enhancedWorkspace && !task.done
+      ? `<button type="button" class="reference-pin-button" data-action="pin-island" data-kind="task" data-id="${task.id}" aria-pressed="${isPinned}" aria-label="${isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha'}: ${html(task.title)}" title="${isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha'}">${referenceModuleIcon('pin')}</button>`
+      : '';
     return `<li class="record ${task.done ? 'record-completed' : ''}">
       <label class="check-control"><input type="checkbox" data-action="check-task" data-id="${task.id}" ${task.done ? 'checked' : ''} aria-label="${task.done ? 'Reabrir' : 'Concluir'} ${html(task.title)}"></label>
       <div class="record-copy"><strong class="record-title">${html(task.title)}</strong><span class="record-meta ${overdue ? 'negative' : ''}">${overdue ? 'Atrasada · ' : ''}${marker}</span></div>
-      ${readOnly ? '' : recordActions('tasks', task)}
+      ${pinBtn}${readOnly ? '' : recordActions('tasks', task)}
     </li>`;
   }).join('')}</ul>`;
 }
@@ -450,12 +497,12 @@ function workspaceToday({ today, pending, month, agenda }) {
     name, greeting, dateLabel,
     coverShift: accountPreferences.shift || climateWaveShift(accountPreferences.climate, accountPreferences.shift),
     state: { ...state, habits: state.habits.filter((habit) => isHabitScheduled(habit, today)) },
-    hiddenModules, pending, today, month, agenda, upcoming, html, money, taskList, agendaList, captureKind, newsFeed, ...widgets,
+    hiddenModules, pending, today, month, agenda, upcoming, html, money, taskList, agendaList, captureKind, newsFeed, workoutSession, ...widgets,
   });
 }
 
 function tasksView() {
-  if (enhancedWorkspace) return renderReferenceTasks({ state, html, heading, today: dateKey(), options: taskOptions });
+  if (enhancedWorkspace) return renderReferenceTasks({ state, html, heading, today: dateKey(), options: taskOptions, pinnedIsland });
   const filters = [['all', 'Todas'], ['pending', 'Pendentes'], ['done', 'Concluídas']];
   const rows = tasksInOrder().filter((task) => taskFilter === 'all' || task.done === (taskFilter === 'done'));
   return `${heading('Tarefas', 'Organize o que precisa fazer e acompanhe os prazos.', addButton('tasks'))}
@@ -489,7 +536,7 @@ function notesView() {
 }
 
 function habitsView() {
-  if (enhancedWorkspace) return renderReferenceHabits({ state, html, heading, habitButton, recordActions, dateLabel });
+  if (enhancedWorkspace) return renderReferenceHabits({ state, html, heading, habitButton, recordActions, dateLabel, pinnedIsland });
   const week = recentDays(7);
   const today = week[week.length - 1];
   const rows = state.habits.map((habit) => `<li class="record habit-record">
@@ -588,7 +635,7 @@ function moduleRecord(collection, row) {
 }
 
 function collectionView(collection) {
-  if (enhancedWorkspace) return renderReferenceCollection(collection, { state, html, moduleRecord, recordActions, money, today: dateKey(), controls: collectionControls.get(collection), newsFeed, clientStageLabels, nativeFiles: Boolean(fileBridge) });
+  if (enhancedWorkspace) return renderReferenceCollection(collection, { state, html, moduleRecord, recordActions, money, today: dateKey(), controls: collectionControls.get(collection), newsFeed, clientStageLabels, nativeFiles: Boolean(fileBridge), workoutSession });
   const definition = collections[collection];
   const list = state[collection];
   return `${heading(definition.label, definition.description, addButton(collection))}
@@ -661,7 +708,7 @@ async function finishWelcome(draft, preferences) {
   }
   if (firstWelcome) account.showWelcome = false;
   const { hiddenModules: chosenModules, ...appearance } = preferences;
-  accountPreferences = appearance;
+  accountPreferences = { ...accountPreferences, ...appearance };
   hiddenModules = chosenModules;
   hue = (appearance.shift + 245 + 360) % 360;
   try {
@@ -698,7 +745,7 @@ function appearanceView() {
 }
 
 function kanbanView() {
-  if (enhancedWorkspace) return renderReferenceTasks({ state, html, heading, today: dateKey(), options: taskOptions, board: true });
+  if (enhancedWorkspace) return renderReferenceTasks({ state, html, heading, today: dateKey(), options: taskOptions, board: true, pinnedIsland });
   return `${heading('Kanban', 'Mude a etapa para mover uma tarefa entre as colunas.', addButton('tasks'))}
     <div class="board-grid">${taskStatuses.map((status) => {
       const items = state.tasks.filter((task) => task.status === status);
@@ -773,7 +820,7 @@ function clockText() {
 
 function focusView() {
   if (enhancedWorkspace) {
-    const focus = renderReferenceFocus({ state, heading, html, focusDeadline, focusMinutes, focusSeconds, clockText, focusPanelOpen, focusTarget, focusGoal, focusDailyGoal });
+    const focus = renderReferenceFocus({ state, heading, html, focusDeadline, focusMinutes, focusSeconds, clockText, focusPanelOpen, focusMinimized, focusTarget, focusGoal, focusDailyGoal });
     return completedFocus ? focus + section('Sessão concluída', 'O registro está pronto para ser salvo.',
       '<button type="button" class="button button-primary" data-action="save-completed-focus">Salvar sessão</button>') : focus;
   }
@@ -853,7 +900,92 @@ function render() {
     openAccount: firstLocalWelcome && nativeAccountAvailable ? openNativeAccount : undefined,
   }) : undefined;
   referenceNav?.update(view, account?.name, hiddenModules, { notifications: dueNotifications() });
+  syncIsland();
   document.title = `${content.querySelector('h1')?.textContent ?? 'Boas-vindas'} · Caderno Local`;
+}
+
+function dueRemindersForIsland(now = new Date()) {
+  const today = dateKey(now);
+  return state.reminders.flatMap((item) => {
+    const time = reminderDueTime(item, now, today);
+    if (time === undefined) return [];
+    const day = !item.repeat || item.repeat === 'Nunca' ? item.date : today;
+    const description = [dateLabel(day), time, item.details].filter(Boolean).join(' · ');
+    return [{ id: item.id, title: item.title, description }];
+  });
+}
+
+function resolvedFocusTitle() {
+  if (!focusTarget) return 'Sessão de foco';
+  const [kind, id] = focusTarget.split(':');
+  const targetCollection = { task: 'tasks', habit: 'habits', project: 'projects', study: 'studies' }[kind];
+  return state[targetCollection]?.find((item) => item.id === id)?.title || 'Sessão de foco';
+}
+
+function resolvedPinnedItem(today) {
+  if (!pinnedIsland) return null;
+  if (pinnedIsland.kind === 'task') {
+    const task = state.tasks.find((row) => row.id === pinnedIsland.id && !row.done);
+    if (!task) {
+      savePinnedIsland(null);
+      return null;
+    }
+    return { kind: 'task', id: task.id, title: task.title, time: task.time || '' };
+  }
+  if (pinnedIsland.kind === 'habit') {
+    const habit = state.habits.find((row) => row.id === pinnedIsland.id && !row.group);
+    if (!habit || !isHabitScheduled(habit, today) || habit.checks.includes(today)) {
+      savePinnedIsland(null);
+      return null;
+    }
+    return { kind: 'habit', id: habit.id, title: habit.title };
+  }
+  return null;
+}
+
+function islandHydrationSummary(today) {
+  const ml = state.health
+    .filter((item) => item.category === 'Hidratação' && item.date === today)
+    .reduce((sum, item) => {
+      const match = /^(\d+(?:[.,]\d+)?)\s*(ml|l)$/i.exec(String(item.measure ?? '').trim());
+      if (!match) return sum;
+      const [, rawAmount, unit] = match;
+      const amount = Number(unit.toLowerCase() === 'ml' && /^\d{1,3}(?:\.\d{3})+$/.test(rawAmount) ? rawAmount.replaceAll('.', '') : rawAmount.replace(',', '.'));
+      return Number.isFinite(amount) && amount > 0 ? sum + amount * (unit.toLowerCase() === 'l' ? 1000 : 1) : sum;
+    }, 0);
+  const litersLabel = `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(ml / 1000)} L`;
+  const scheduledHabits = state.habits.filter((habit) => isHabitScheduled(habit, today));
+  const habitsDone = scheduledHabits.filter((habit) => habit.checks.includes(today)).length;
+  return {
+    litersLabel,
+    serving: waterSettings.serving,
+    pendingTasks: state.tasks.filter((task) => !task.done).length,
+    habitsDone,
+    habitsTotal: scheduledHabits.length,
+  };
+}
+
+function syncIsland(fromGesture = false) {
+  if (!islandController || view === 'welcome') return;
+  const today = dateKey();
+  islandController.update({
+    focus: {
+      deadline: focusDeadline,
+      paused: !focusDeadline && focusSeconds > 0 && focusSeconds < focusMinutes * 60,
+      minutes: focusMinutes,
+      seconds: focusSeconds,
+      title: resolvedFocusTitle(),
+    },
+    workout: workoutSession,
+    pinned: resolvedPinnedItem(today),
+    reminders: dueRemindersForIsland(),
+    agenda: agendaFor(today),
+    hydration: islandHydrationSummary(today),
+    today,
+    islandMode: accountPreferences.islandMode,
+    islandAudio: accountPreferences.islandAudio,
+    fromGesture,
+  });
 }
 
 function dueNotifications(now = new Date()) {
@@ -874,6 +1006,7 @@ function navigate(nextView, settingsSection) {
     return;
   }
   const changed = view !== nextView;
+  if (view === 'focus' && nextView !== 'focus' && focusDeadline) focusMinimized = true;
   if (nextView === 'account' && (changed || settingsSection)) settingsTab = settingsSection ?? (phoneLayout.matches ? 'list' : 'account');
   view = nextView;
   render();
@@ -1554,6 +1687,10 @@ async function toggleTask(id, button) {
     button.checked = !button.checked;
     return;
   }
+  if (button.checked && pinnedIsland?.kind === 'task' && pinnedIsland?.id === id) {
+    savePinnedIsland(null);
+    islandController?.flashCelebration('Concluído');
+  }
   render();
   content.querySelector(`[data-action="check-task"][data-id="${id}"]`)?.focus();
 }
@@ -1564,6 +1701,10 @@ async function moveTask(id, status, restoreFocus = false) {
   const done = status === 'Concluída';
   const rows = state.tasks.map((row) => row.id === id ? { ...row, status, done, completedDate: done ? dateKey() : '' } : row);
   if (!await persist({ ...state, tasks: rows }, 'Etapa atualizada.')) return;
+  if (done && pinnedIsland?.kind === 'task' && pinnedIsland?.id === id) {
+    savePinnedIsland(null);
+    islandController?.flashCelebration('Concluído');
+  }
   if (phoneLayout.matches && (view === 'board' || view === 'tasks' && taskOptions.display === 'board')) {
     if (done) taskOptions.completed = true;
     taskOptions.stage = status;
@@ -1586,6 +1727,10 @@ async function toggleHabit(id) {
   const checks = checked ? habit.checks.filter((day) => day !== today) : [...habit.checks, today];
   const rows = state.habits.map((row) => row.id === id ? { ...row, checks } : row);
   if (!await persist({ ...state, habits: rows }, checked ? 'Registro de hoje removido.' : 'Hábito marcado para hoje.')) return;
+  if (!checked && pinnedIsland?.kind === 'habit' && pinnedIsland?.id === id) {
+    savePinnedIsland(null);
+    islandController?.flashCelebration('Concluído');
+  }
   render();
   content.querySelector(`[data-action="check-habit"][data-id="${id}"]`)?.focus();
 }
@@ -1622,8 +1767,168 @@ async function saveCompletedFocus() {
   if (!session) return;
   const append = (current) => current.work.some((item) => item.id === session.id)
     ? current : { ...current, work: [session, ...current.work] };
-  if (await persist(append(state), 'Sessão de foco concluída.', { retryOnConflict: append })) completedFocus = undefined;
-  if (view === 'focus') render();
+  if (await persist(append(state), 'Sessão de foco concluída.', { retryOnConflict: append })) {
+    completedFocus = undefined;
+    islandController?.flashCelebration('Foco salvo');
+  }
+  render();
+}
+
+async function recordWaterCup() {
+  const water = { id: 'water-' + crypto.randomUUID(), title: 'Água', category: 'Hidratação', date: dateKey(), time: '', measure: `${waterSettings.serving} ml`, details: '' };
+  const append = (current) => ({ ...current, health: [water, ...current.health.filter((item) => item.id !== water.id)] });
+  if (await persist(append(state), 'Copo de água registrado.', { retryOnConflict: append })) {
+    islandController?.flashCelebration(`+${waterSettings.serving} ml`);
+    render();
+  }
+}
+
+function toggleFocusSession(fromGesture = true) {
+  if (completedFocus) return void saveCompletedFocus();
+  focusPanelOpen = true;
+  if (focusDeadline) {
+    focusSeconds = Math.max(0, Math.ceil((focusDeadline - Date.now()) / 1000));
+    focusDeadline = 0;
+    focusMinimized = false;
+  } else {
+    if (!focusSeconds) focusSeconds = focusMinutes * 60;
+    focusDeadline = Date.now() + focusSeconds * 1000;
+  }
+  render();
+  syncIsland(fromGesture);
+}
+
+async function completeFocusSessionNow() {
+  const isPaused = !focusDeadline && focusSeconds > 0 && focusSeconds < focusMinutes * 60;
+  if (!focusDeadline && !isPaused) return;
+  const remaining = focusDeadline ? Math.max(0, Math.ceil((focusDeadline - Date.now()) / 1000)) : focusSeconds;
+  const elapsedMinutes = Math.max(1, Math.round((focusMinutes * 60 - remaining) / 60));
+  focusDeadline = 0;
+  focusSeconds = focusMinutes * 60;
+  focusMinimized = false;
+  if (enhancedWorkspace) {
+    const [kind, id] = focusTarget.split(':');
+    const targetCollection = { task: 'tasks', habit: 'habits', project: 'projects', study: 'studies' }[kind];
+    const target = state[targetCollection]?.find((item) => item.id === id);
+    const goal = state.goals.find((item) => item.id === focusGoal);
+    completedFocus = {
+      id: crypto.randomUUID(), title: target?.title ?? 'Sessão de foco', date: dateKey(), minutes: elapsedMinutes,
+      project: kind === 'project' ? target?.id ?? '' : target?.project ?? '', details: goal ? `Meta: ${goal.title}` : '',
+      focusSession: true, ...(target ? { focusTarget } : {}), ...(goal ? { focusGoal: goal.id } : {}),
+    };
+    await saveCompletedFocus();
+  } else {
+    notify('Sessão de foco concluída.');
+    render();
+  }
+}
+
+function resetFocusSession() {
+  focusDeadline = 0;
+  focusSeconds = focusMinutes * 60;
+  focusMinimized = false;
+  render();
+}
+
+function startWorkoutSession(category = 'Musculação', fromGesture = true) {
+  saveWorkoutSession({
+    active: true, running: true, category: category || 'Musculação',
+    startedAt: Date.now(), accumulatedSeconds: 0,
+  });
+  islandController?.flashCelebration('Treino iniciado');
+  render();
+  syncIsland(fromGesture);
+}
+
+function toggleWorkoutSession(fromGesture = true) {
+  if (!workoutSession?.active) return;
+  const elapsed = workoutElapsedSeconds(workoutSession);
+  saveWorkoutSession({
+    ...workoutSession,
+    running: !workoutSession.running,
+    accumulatedSeconds: elapsed,
+    startedAt: Date.now(),
+  });
+  render();
+  syncIsland(fromGesture);
+}
+
+function cancelWorkoutSession() {
+  saveWorkoutSession(null);
+  render();
+}
+
+function finishWorkoutSession() {
+  if (!workoutSession?.active) return;
+  const elapsed = workoutElapsedSeconds(workoutSession);
+  const minutes = Math.max(1, Math.round(elapsed / 60));
+  const category = workoutSession.category || 'Musculação';
+  saveWorkoutSession(null);
+  render();
+  editRecord('training', undefined, category === 'Cardio' ? 'cardio' : '', dateKey());
+  if (category === 'Cardio') {
+    const duration = dialog.querySelector('[name="cardioDuration"]');
+    if (duration) {
+      duration.value = formatIslandClock(elapsed);
+      duration.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  } else {
+    const select = dialog.querySelector('[name="category"]');
+    if (select && [...select.options].some((opt) => opt.value === category)) {
+      select.value = category;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const input = dialog.querySelector('[name="minutes"]');
+    if (input) input.value = String(minutes);
+  }
+}
+
+async function completePinnedOnIsland() {
+  const today = dateKey();
+  const current = resolvedPinnedItem(today);
+  if (!current) return;
+  if (current.kind === 'task') {
+    const rows = state.tasks.map((row) => row.id === current.id ? { ...row, done: true, status: 'Concluída', completedDate: today } : row);
+    if (await persist({ ...state, tasks: rows }, 'Tarefa concluída.')) {
+      savePinnedIsland(null);
+      islandController?.flashCelebration('Concluído');
+      render();
+    }
+    return;
+  }
+  await toggleHabit(current.id);
+}
+
+function pinNextActivity() {
+  const today = dateKey();
+  const openTask = state.tasks.find((task) => !task.done);
+  if (openTask) {
+    savePinnedIsland({ kind: 'task', id: openTask.id });
+    islandController?.flashCelebration('Fixado na Ilha');
+    render();
+    syncIsland(true);
+    return;
+  }
+  const openHabit = state.habits.find((habit) => !habit.group && isHabitScheduled(habit, today) && !habit.checks.includes(today));
+  if (openHabit) {
+    savePinnedIsland({ kind: 'habit', id: openHabit.id });
+    islandController?.flashCelebration('Fixado na Ilha');
+    render();
+    syncIsland(true);
+    return;
+  }
+  notify('Nenhuma tarefa ou hábito pendente para fixar.');
+}
+
+async function completeReminderById(reminderId) {
+  if (!reminderId) return;
+  const target = state.reminders.find((item) => item.id === reminderId);
+  if (!target || target.status === 'Feito') return;
+  const rows = state.reminders.map((item) => item.id === reminderId ? { ...item, status: 'Feito' } : item);
+  if (await persist({ ...state, reminders: rows }, 'Lembrete concluído.')) {
+    islandController?.flashCelebration('Lembrete feito');
+    render();
+  }
 }
 
 function downloadBackup() {
@@ -1868,12 +2173,32 @@ document.addEventListener('click', async (event) => {
       render();
     });
   }
-  if (action === 'record-water') {
-    const water = { id: 'water-' + crypto.randomUUID(), title: 'Água', category: 'Hidratação', date: dateKey(), time: '', measure: `${waterSettings.serving} ml`, details: '' };
-    const append = (current) => ({ ...current, health: [water, ...current.health.filter((item) => item.id !== water.id)] });
-    if (await persist(append(state), 'Copo de água registrado.', { retryOnConflict: append })) render();
+  if (action === 'record-water') return void recordWaterCup();
+  if (action === 'pin-island') {
+    const kind = button.dataset.kind;
+    if (!['task', 'habit'].includes(kind) || !id) return;
+    const removing = pinnedIsland?.kind === kind && pinnedIsland?.id === id;
+    savePinnedIsland(removing ? null : { kind, id });
+    if (!removing) islandController?.flashCelebration('Fixado na Ilha');
+    render();
+    syncIsland(!removing);
     return;
   }
+  if (action === 'workout-start') return startWorkoutSession(value || 'Musculação', true);
+  if (action === 'workout-toggle') return toggleWorkoutSession(true);
+  if (action === 'workout-finish') return finishWorkoutSession();
+  if (action === 'workout-cancel') return cancelWorkoutSession();
+  if (action === 'focus-minimize') {
+    focusMinimized = true;
+    render();
+    return;
+  }
+  if (action === 'focus-expand') {
+    focusMinimized = false;
+    render();
+    return;
+  }
+  if (action === 'focus-complete-now') return void completeFocusSessionNow();
   if (action === 'undo-water') {
     const today = dateKey();
     const last = state.health.find((item) => item.id.startsWith('water-') && item.date === today && item.category === 'Hidratação');
@@ -1946,23 +2271,12 @@ document.addEventListener('click', async (event) => {
     button.setAttribute('aria-pressed', String(dark));
   }
   if (action === 'focus-toggle') {
-    if (completedFocus) return saveCompletedFocus();
-    focusPanelOpen = true;
-    if (focusDeadline) {
-      focusSeconds = Math.max(0, Math.ceil((focusDeadline - Date.now()) / 1000));
-      focusDeadline = 0;
-    } else {
-      if (!focusSeconds) focusSeconds = focusMinutes * 60;
-      focusDeadline = Date.now() + focusSeconds * 1000;
-    }
-    render();
+    toggleFocusSession(true);
     content.querySelector('[data-action="focus-toggle"]')?.focus();
   }
   if (action === 'save-completed-focus') return saveCompletedFocus();
   if (action === 'focus-reset') {
-    focusDeadline = 0;
-    focusSeconds = focusMinutes * 60;
-    render();
+    resetFocusSession();
     content.querySelector('[data-action="focus-reset"]')?.focus();
   }
 });
@@ -2129,7 +2443,7 @@ content.addEventListener('input', (event) => {
   if (event.target.id === 'ref-task-search') {
     taskOptions.query = event.target.value;
     content.querySelector('#ref-task-results').innerHTML = renderReferenceTaskResults({
-      state, html, today: dateKey(), options: taskOptions, board: view === 'board',
+      state, html, today: dateKey(), options: taskOptions, board: view === 'board', pinnedIsland,
     });
     const kanban = content.querySelector('.reference-kanban');
     if (kanban) mountMobileKanban(kanban);
@@ -2216,6 +2530,50 @@ if (newsBridge) {
   setInterval(() => { if (!document.hidden) refreshNewsFeed(false, true); }, 5 * 60 * 1000);
   refreshNewsFeed();
 }
+if (referenceNav?.islandSlot) {
+  islandController = createDynamicIsland(referenceNav.islandSlot, {
+    onFocusToggle: () => toggleFocusSession(true),
+    onFocusComplete: () => { void completeFocusSessionNow(); },
+    onFocusReset: () => resetFocusSession(),
+    onFocusOpen: () => { focusMinimized = false; navigate('focus'); },
+    onFocusCancel: () => resetFocusSession(),
+    onWorkoutToggle: () => toggleWorkoutSession(true),
+    onWorkoutFinish: () => finishWorkoutSession(),
+    onWorkoutCancel: () => cancelWorkoutSession(),
+    onCompletePinned: () => { void completePinnedOnIsland(); },
+    onUnpin: () => { savePinnedIsland(null); render(); },
+    onFocusPinned: () => {
+      const current = resolvedPinnedItem(dateKey());
+      if (!current) return;
+      focusTarget = `${current.kind}:${current.id}`;
+      focusMinutes = 25;
+      focusSeconds = 25 * 60;
+      focusDeadline = Date.now() + focusSeconds * 1000;
+      focusMinimized = true;
+      focusPanelOpen = true;
+      islandController?.flashCelebration('Foco 25m');
+      render();
+      syncIsland(true);
+    },
+    onCompleteReminder: (reminderId) => { void completeReminderById(reminderId); },
+    onOpenReminders: () => navigate('reminders'),
+    onRecordWater: () => { void recordWaterCup(); },
+    onStartFocusQuick: (minutes = 25) => {
+      focusMinutes = minutes;
+      focusSeconds = minutes * 60;
+      focusDeadline = Date.now() + focusSeconds * 1000;
+      focusMinimized = true;
+      focusPanelOpen = true;
+      islandController?.flashCelebration(`Foco ${minutes}m`);
+      render();
+      syncIsland(true);
+    },
+    onStartWorkoutQuick: () => startWorkoutSession('Musculação', true),
+    onOpenTraining: () => navigate('training'),
+    onPinNextQuick: () => pinNextActivity(),
+    onAudioModeChange: (mode) => setAppearancePreference('islandAudio', mode),
+  });
+}
 render();
 if (libraryReturn) notify(...libraryReturn);
 if (fileBridge) {
@@ -2240,15 +2598,26 @@ setInterval(() => {
   if (minute === lastNoticeMinute) return;
   lastNoticeMinute = minute;
   referenceNav.updateNotifications(dueNotifications(now));
+  syncIsland();
 }, 15000);
 if (storageError && !accountMode) notify('Os dados locais não puderam ser lidos. Vá até Backup para restaurar uma cópia.', true);
 setInterval(async () => {
+  const now = Date.now();
+  if (workoutSession?.running) {
+    for (const clock of content.querySelectorAll('[data-workout-clock]')) {
+      clock.textContent = formatIslandClock(workoutElapsedSeconds(workoutSession, now));
+    }
+  }
+  if (focusDeadline || workoutSession?.running) {
+    islandController?.tick(now);
+  }
   if (!focusDeadline) return;
   const label = content.querySelector('#focus-clock');
   if (label) label.textContent = clockText();
-  if (focusDeadline > Date.now() || writing) return;
+  if (focusDeadline > now || writing) return;
   focusDeadline = 0;
   focusSeconds = 0;
+  focusMinimized = false;
   if (enhancedWorkspace) {
     const [kind, id] = focusTarget.split(':');
     const targetCollection = { task: 'tasks', habit: 'habits', project: 'projects', study: 'studies' }[kind];
@@ -2262,5 +2631,5 @@ setInterval(async () => {
     await saveCompletedFocus();
     return;
   } else notify('Sessão de foco concluída.');
-  if (view === 'focus') render();
+  render();
 }, 500);

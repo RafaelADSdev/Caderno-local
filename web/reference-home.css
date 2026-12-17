@@ -24,7 +24,7 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: 435px;
+  height: calc(435px + var(--safe-top, env(safe-area-inset-top, 0px)));
   overflow: hidden;
   pointer-events: none;
   mask-image: linear-gradient(#000 12%, #000d 41%, #0006 72%, transparent 100%);
@@ -33,7 +33,7 @@
 .reference-home-cover chromatic-wave { position: absolute; inset: 0; }
 
 .reference-home-intro {
-  padding: 144px 0 0;
+  padding: calc(138px + var(--safe-top, env(safe-area-inset-top, 0px))) 0 0;
   text-align: center;
   color: #fff;
   text-shadow: 0 2px 14px #140826aa;
@@ -44,7 +44,7 @@
   color: inherit;
   font-size: clamp(1.8rem, 4.1vw, 2.35rem);
   line-height: 1.12;
-  letter-spacing: -.045em;
+  letter-spacing: -.04em;
 }
 
 .reference-home-intro p { margin: .85rem 0 0; font-size: .9rem; line-height: 1.4; }
@@ -73,7 +73,12 @@
   border: 1px solid var(--home-stroke);
   border-radius: 19px;
   background: var(--surface);
-  box-shadow: 0 9px 27px #2d1b461c;
+  box-shadow: var(--shadow-float, 0 12px 32px #2d1b4620);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.home-capture:focus-within {
+  border-color: color-mix(in srgb, var(--home-accent) 42%, var(--home-stroke));
 }
 
 .home-capture-tabs {
@@ -175,10 +180,43 @@
   border: 1px solid var(--home-stroke);
   border-radius: 17px;
   background: var(--surface);
-  box-shadow: 0 2px 8px #29163f09;
+  box-shadow: var(--shadow-card, 0 2px 8px #29163f09);
 }
 
 .home-card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; width: 100%; }
+.home-card-header-actions { display: inline-flex; align-items: center; gap: 4px; }
+.home-workout-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, #35a072 35%, var(--home-stroke));
+  border-radius: 12px;
+  background: color-mix(in srgb, #35a072 10%, var(--surface));
+}
+.home-workout-live > div:first-child { display: grid; gap: 2px; }
+.home-workout-live span { color: #1b6546; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+:root[data-theme="dark"] .home-workout-live span { color: #7ae2b3; }
+.home-workout-live strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.home-workout-live-actions { display: flex; align-items: center; gap: 4px; }
+.home-card .record .reference-pin-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.home-card .record .reference-pin-button svg { width: 14px; height: 14px; }
+.home-card .record .reference-pin-button:hover { background: var(--home-soft); color: var(--home-accent); }
+.home-card .record .reference-pin-button[aria-pressed="true"] { background: var(--home-soft); color: var(--home-accent); }
 .home-card-header h3 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: .91rem; line-height: 1.35; font-weight: 720; }
 .home-card-header h3 > span { display: grid; flex: 0 0 27px; aspect-ratio: 1; place-items: center; border-radius: 8px; background: var(--home-soft); color: var(--home-accent); font-size: .9rem; }
 .home-card-header h3 svg, .home-card-empty-icon svg, .home-empty-action svg { width: 16px; height: 16px; }
@@ -376,8 +414,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .reference-home-body .home-card { transition: translate 180ms var(--home-ease-out); }
-  .reference-home-body .home-card:hover { translate: 0 -3px; }
+  .reference-home-body .home-card { transition: translate 180ms var(--home-ease-out), box-shadow 180ms var(--home-ease-out), border-color 180ms ease; }
+  .reference-home-body .home-card:hover { translate: 0 -2px; box-shadow: var(--shadow-card-hover, 0 8px 24px #29163f16); }
 }
 
 @media (max-width: 915px) {
@@ -385,10 +423,10 @@
 }
 
 @media (max-width: 560px) {
-  .reference-home-intro { padding-top: clamp(94px, 13svh, 106px); }
+  .reference-home-intro { padding-top: calc(clamp(92px, 12.5svh, 106px) + var(--safe-top, env(safe-area-inset-top, 0px))); }
   .reference-home-intro h1 { max-width: 25ch; margin-inline: auto; font-size: clamp(1.55rem, 7.45vw, 1.8rem); }
   .reference-home-intro p { margin-top: .65rem; font-size: .8rem; }
-  .reference-home-cover { height: 392px; }
+  .reference-home-cover { height: calc(392px + var(--safe-top, env(safe-area-inset-top, 0px))); }
   .reference-home-body { padding-block-start: clamp(1.75rem, 5.25svh, 2.75rem); }
   .home-capture-tabs { --home-tab-width: 73px; }
   .home-capture { min-height: 159px; margin-bottom: 34px; }

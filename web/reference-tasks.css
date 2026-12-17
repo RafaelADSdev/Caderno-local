@@ -133,7 +133,14 @@
 .reference-task-empty-mobile { display: none; }
 
 .reference-task-group + .reference-task-group { margin-top: 17px; }
-.reference-task-group ul { list-style: none; }
+.reference-task-group ul {
+  list-style: none;
+  border: 1px solid var(--task-line);
+  border-radius: 14px;
+  background: var(--task-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
+  overflow: hidden;
+}
 .reference-task-group h2, .reference-kanban-column h2 {
   display: flex;
   align-items: center;
@@ -166,21 +173,24 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  min-height: 43px;
-  padding: 5px 7px;
+  min-height: 45px;
+  padding: 6px 11px;
   border-bottom: 1px solid var(--task-line);
   font-size: 13px;
+  transition: background-color 140ms ease;
 }
-.reference-task-row:first-child { border-top: 1px solid var(--task-line); }
-.reference-task-row:hover { background: color-mix(in srgb, var(--task-paper) 58%, transparent); }
+.reference-task-row:last-child { border-bottom: 0; }
+.reference-task-row:hover { background: color-mix(in srgb, var(--task-accent) 4%, var(--task-paper)); }
 .reference-task-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--task-accent); cursor: pointer; }
-.reference-task-title, .reference-task-delete, .reference-task-order-button { padding: 0; border: 0; background: transparent; color: var(--task-text); }
+.reference-task-title, .reference-task-delete, .reference-task-order-button, .reference-task-row .reference-pin-button, .reference-kanban-card .reference-pin-button { padding: 0; border: 0; background: transparent; color: var(--task-text); }
 .reference-task-title { font-size: 13px; text-align: start; overflow-wrap: anywhere; }
 .reference-task-title:hover { text-decoration: underline; }
 .reference-task-row.is-complete .reference-task-title { color: var(--task-muted); text-decoration: line-through; }
-.reference-task-row-actions { display: flex; align-items: center; }
-.reference-task-delete, .reference-task-order-button { display: grid; place-items: center; align-self: center; width: 24px; height: 24px; border-radius: 6px; color: var(--task-muted); }
-:is(.reference-task-delete, .reference-task-order-button):enabled:hover { background: var(--task-selection); color: var(--task-text); }
+.reference-task-row-actions, .reference-kanban-card-controls { display: flex; align-items: center; gap: 2px; }
+.reference-task-delete, .reference-task-order-button, .reference-task-row .reference-pin-button, .reference-kanban-card .reference-pin-button { display: grid; place-items: center; align-self: center; width: 26px; height: 26px; border-radius: 7px; color: var(--task-muted); }
+:is(.reference-task-delete, .reference-task-order-button, .reference-task-row .reference-pin-button, .reference-kanban-card .reference-pin-button):enabled:hover { background: var(--task-selection); color: var(--task-text); }
+.reference-pin-button[aria-pressed="true"] { background: var(--task-selection); color: var(--task-accent); }
+.reference-pin-button svg { width: 14px; height: 14px; }
 .reference-task-order-button:disabled { opacity: .35; }
 .reference-task-meta { color: var(--task-muted); font-size: 11px; }
 .reference-task-meta > * { display: inline-flex; align-items: center; gap: 3px; }
@@ -216,7 +226,8 @@
 .reference-kanban-drop { min-height: 57px; padding: 18px 6px; border: 1px dashed color-mix(in srgb, var(--task-line), var(--task-stage) 30%); border-radius: 9px; color: var(--task-muted); font-size: 12px; text-align: center; }
 .reference-kanban-reveal { min-height: 44px; padding: 6px 10px; border: 1px dashed var(--task-line); border-radius: 9px; background: transparent; color: var(--task-accent); font-size: .78rem; }
 .reference-kanban-reveal:hover { background: var(--task-selection); }
-.reference-kanban-card { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--task-line); border-radius: 9px; background: var(--task-paper); cursor: grab; }
+.reference-kanban-card { display: grid; gap: 8px; padding: 11px; border: 1px solid var(--task-line); border-radius: 12px; background: var(--task-paper); box-shadow: var(--shadow-card, 0 2px 8px #2012380c); cursor: grab; transition: box-shadow 160ms ease, border-color 160ms ease; }
+.reference-kanban-card:hover { box-shadow: var(--shadow-card-hover, 0 8px 20px #20123818); }
 .reference-kanban-card:active { cursor: grabbing; }
 .reference-kanban-card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .reference-kanban-card .reference-task-title { font-weight: 650; }
@@ -232,27 +243,31 @@
   min-height: 80px;
   padding: 13px 14px;
   border: 1px solid var(--task-line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--task-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
 }
 .reference-habits-metric > span, .reference-habit-card-heading span { color: var(--task-muted); font-size: 12px; }
-.reference-habits-metric strong { font-size: 22px; font-weight: 650; line-height: 1.2; }
+.reference-habits-metric strong { font-size: 22px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .reference-habits-cards { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--task-line); }
 .reference-habits-cards > .reference-task-empty { grid-column: 1 / -1; }
 .reference-habit-card { gap: 12px; }
 .reference-habit-card-heading, .reference-habit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .reference-habit-card-heading h2 { color: var(--task-text); font-family: inherit; font-size: 15px; font-weight: 650; letter-spacing: 0; overflow-wrap: anywhere; }
 .reference-habit-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
-.reference-habit-day { width: 100%; aspect-ratio: 1; border: 1px solid var(--task-line); border-radius: 3px; background: var(--task-raised); }
+.reference-habit-day { width: 100%; aspect-ratio: 1; border: 1px solid var(--task-line); border-radius: 4px; background: var(--task-raised); }
 .reference-habit-day.is-checked { border-color: transparent; background: var(--record-accent, var(--task-accent)); }
-.reference-habit-actions .button, .reference-habit-actions .delete-button { min-height: 29px; padding: 4px 7px; border-radius: 7px; font-size: 11px; }
+.reference-habit-actions .button, .reference-habit-actions .delete-button { min-height: 29px; padding: 4px 8px; border-radius: 8px; font-size: 11px; }
+.reference-habit-actions .reference-pin-button { display: inline-flex; align-items: center; gap: 4px; color: var(--task-muted); }
+.reference-habit-actions .reference-pin-button[aria-pressed="true"] { border-color: var(--task-accent); background: var(--task-selection); color: var(--task-accent); }
 .reference-habit-group {
   min-width: 0;
   grid-column: 1 / -1;
   padding: .85rem;
   border: 1px solid var(--task-line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--task-paper);
+  box-shadow: var(--shadow-card, 0 2px 8px #2012380c);
 }
 .reference-habit-group-header { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .reference-habit-group-header > div:first-of-type { flex: 1; min-width: 8rem; }
@@ -276,26 +291,44 @@
 @media (max-width: 580px) {
   .reference-tasks .page-heading { align-items: start; flex-direction: column; gap: 16px; }
   .reference-tasks .view-actions { gap: 8px; }
-  :root #content .reference-tasks .view-actions .reference-button { min-height: 36px; font-size: 16px; }
-  .reference-task-filters { gap: 8px; margin-bottom: 20px; }
-  .reference-task-search { min-height: 36px; background: color-mix(in srgb, var(--task-accent) 5%, transparent); }
-  .reference-task-search input, .reference-task-quick input { font-size: 17px; }
-  .reference-task-quick { flex: 1 1 120px; min-height: 42px; min-width: 0; }
-  .reference-task-quick button { flex: 0 0 22px; }
-  .reference-task-entry { flex-wrap: nowrap; }
-  .reference-task-entry .reference-task-segments { flex: 0 0 auto; flex-wrap: nowrap; }
-  .reference-task-entry .reference-task-segments button { min-width: 32px; padding-inline: 7px; justify-content: center; }
+  :root #content .reference-tasks .view-actions .reference-button { min-height: 36px; font-size: 15px; }
+  .reference-task-folders {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .reference-task-folders::-webkit-scrollbar { display: none; }
+  .reference-task-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 2px;
+  }
+  .reference-task-filters::-webkit-scrollbar { display: none; }
+  .reference-task-filters .reference-task-search { flex: 0 0 min(210px, 68vw); width: auto; }
+  .reference-task-search { min-height: 38px; background: color-mix(in srgb, var(--task-accent) 6%, var(--task-paper)); }
+  .reference-task-search input, .reference-task-quick input { font-size: 16px; }
+  .reference-task-quick { flex: 1 1 100%; min-height: 44px; min-width: 0; }
+  .reference-task-quick button { flex: 0 0 24px; }
+  .reference-task-entry { flex-wrap: wrap; gap: 8px; }
+  .reference-task-entry .reference-task-segments { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+  .reference-task-entry .reference-task-segments button { min-width: 34px; padding-inline: 8px; justify-content: center; }
   .reference-task-order-icon { font-size: 16px; line-height: 1; }
   .reference-task-order-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .reference-task-filter-button, .reference-task-select, .reference-task-folders button,
-  .reference-tasks .view-actions .reference-task-segments button { min-height: 34px; font-size: 15px; }
+  .reference-tasks .view-actions .reference-task-segments button { flex: 0 0 auto; min-height: 36px; font-size: 14px; }
   .reference-task-select { width: auto; }
-  .reference-task-select[data-filter="project"] { width: min(112px, 100%); }
-  .reference-task-select[data-filter="priority"] { width: min(138px, 100%); }
-  .reference-task-select[data-filter="created"] { width: min(139px, 100%); }
-  .reference-task-select select { flex: 1 1 0; text-overflow: ellipsis; }
-  .reference-task-row { min-height: 56px; }
-  .reference-task-delete, .reference-task-order-button { width: 38px; height: 44px; }
+  .reference-task-select[data-filter="project"] { width: auto; min-width: 96px; }
+  .reference-task-select[data-filter="priority"] { width: auto; min-width: 112px; }
+  .reference-task-select[data-filter="created"] { width: auto; min-width: 112px; }
+  .reference-task-select select { flex: 1 1 auto; text-overflow: ellipsis; }
+  .reference-task-row { min-height: 56px; padding-inline: 10px; }
+  .reference-task-delete, .reference-task-order-button, .reference-task-row .reference-pin-button { width: 36px; height: 42px; }
   .reference-task-empty-desktop { display: none; }
   .reference-task-empty-mobile {
     display: grid;
