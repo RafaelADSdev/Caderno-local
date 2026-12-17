@@ -1,7 +1,7 @@
 {
   "name": "caderno-local",
   "productName": "Órbita",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "type": "module",
   "description": "Organizador pessoal para rotina, projetos, registros e finanças.",
@@ -29,7 +29,7 @@
     },
     "nsis": {
       "include": "desktop/installer.nsh",
-      "artifactName": "Orbita-1.9.0-Windows-x64.exe",
+      "artifactName": "Orbita-${version}-Windows-x64.exe",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
