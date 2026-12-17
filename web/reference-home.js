@@ -358,13 +358,22 @@ export function renderReferenceHome({
   const extraModules = ['home', 'baby', 'studies', 'media', 'clients', 'invoices', 'files', 'review']
     .filter((key) => !hiddenModules.has(key));
 
+  const summary = [
+    ['tasks', 'Pendentes', pending.length],
+    ['events', 'Agenda hoje', upcoming.filter(item => item.date === today).length],
+    ['habits', 'Hábitos', state.habits.filter(habit => habit.checks.includes(today)).length + '/' + state.habits.length],
+  ].filter(([key]) => !hiddenModules.has(key));
+
   return `<section class="reference-home" aria-labelledby="today-greeting">
     <div class="reference-home-cover" aria-hidden="true"><chromatic-wave shift="${coverShift}" autoplay></chromatic-wave></div>
     <header class="reference-home-intro">
-      <h1 id="today-greeting">${html(greeting)}${name ? `, ${html(name)}` : ''}. O que vem agora?</h1>
+      <h1 id="today-greeting">${html(greeting)}${name ? `, ${html(name)}` : ''}</h1>
       <p>${html(dateLabel)}</p>
     </header>
     <div class="reference-home-body">
+      ${summary.length ? `<nav class="day-summary" aria-label="Resumo do dia">${summary.map(([key, label, value]) =>
+        `<button type="button" data-view="${key}">${icon(key)}<strong>${value}</strong><span>${label}</span></button>`
+      ).join('')}</nav>` : ''}
       ${renderCapture(state.projects, captureKind === 'note' ? 'note' : 'task', html)}
       ${grid('Hoje', [
     byModule('diary', icon('diary'), 'Como foi hoje?', renderCheckIn(checkIn, html), go('diary', 'Diário')),

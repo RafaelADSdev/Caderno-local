@@ -272,12 +272,6 @@
 .planning-day-summary { margin-block-start: 14px; min-height: 100px; padding: 14px; border: 1px solid var(--planning-stroke); border-radius: 15px; background: var(--surface); }
 .planning-day-summary h2 { margin-bottom: 12px; font-size: 1rem; }
 .planning-day-summary p { color: var(--muted); text-align: center; padding: 12px 0; }
-.planning-calendar-fab {
-  position: fixed; z-index: 10; inset: auto 16px calc(82px + env(safe-area-inset-bottom)) auto;
-  display: grid; place-items: center; width: 55px; aspect-ratio: 1; border: 0; border-radius: 50%;
-  background: var(--planning-accent); box-shadow: 0 6px 18px #1e13342a;
-  color: white; font-family: inherit; font-size: 1.58rem; font-weight: 400; line-height: 1;
-}
 
 .dialog.dialog-mobile-event {
   --event-field: #1d1b23;

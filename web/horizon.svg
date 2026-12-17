@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" fill="none">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#9b75ff" stop-opacity=".59"/>
+      <stop offset="1" stop-color="#6c39dd" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".25" cy=".1" r=".95">
+      <stop stop-color="#fff2fa"/><stop offset=".35" stop-color="#e2baff"/>
+      <stop offset=".67" stop-color="#926cff"/><stop offset="1" stop-color="#402793"/>
+    </radialGradient>
+    <linearGradient id="arc" x2="1" y2=".2">
+      <stop stop-color="#b4a0ff"/><stop offset=".45" stop-color="#fff6fe"/><stop offset="1" stop-color="#e5aeff"/>
+    </linearGradient>
+    <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#fff"/>
+  </defs>
+  <ellipse cx="410" cy="150" rx="270" ry="150" fill="url(#sky)"/>
+  <g transform="translate(412 148) rotate(-24)">
+    <g stroke="#dfcbff" stroke-opacity=".4">
+      <ellipse rx="285" ry="74"/><ellipse rx="205" ry="51"/>
+      <ellipse rx="152" ry="35" stroke-width="6"/>
+    </g>
+    <circle r="86" fill="url(#moon)"/>
+    <path d="M-78-30C-213-15-169 35 0 35S213-15 78-30" stroke="url(#arc)" stroke-width="8"/>
+    <path d="M-166 0A166 41 0 0 0 166 0" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="-205" r="12" fill="url(#moon)"/>
+  </g>
+  <use href="#star" x="268" y="100"/><use href="#star" x="521" y="218"/>
+  <use href="#star" x="549" y="48"/><use href="#star" x="336" y="256"/>
+  <g fill="#f6efff">
+    <circle cx="114" cy="195" r="2"/><circle cx="195" cy="140" r="3"/>
+    <circle cx="308" cy="55" r="2"/><circle cx="480" cy="47" r="4"/>
+    <circle cx="238" cy="73" r="2"/><circle cx="560" cy="171" r="3"/>
+    <circle cx="490" cy="245" r="2"/><circle cx="316" cy="226" r="3"/>
+  </g>
+</svg>

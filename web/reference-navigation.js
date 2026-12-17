@@ -158,6 +158,9 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
     item.title = label;
     item.lastElementChild.textContent = label;
   }
+  const calendarLabel = root.querySelector('.reference-dock [data-view="events"] span');
+  const updateCalendarLabel = () => { calendarLabel.textContent = mobile.matches ? 'Agenda' : labelFor('events'); };
+  updateCalendarLabel();
   setQuickActions(hiddenQuickActions);
 
   function setQuickActions(hiddenActions) {
@@ -496,6 +499,7 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
 
   query.addEventListener('input', fillCatalog, listen);
   mobile.addEventListener('change', () => {
+    updateCalendarLabel();
     updateCatalogTrigger();
     if (mobile.matches) return;
     if (root.dataset.catalogMode === 'more') closeCatalog();

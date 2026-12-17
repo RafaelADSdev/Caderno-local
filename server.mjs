@@ -45,6 +45,7 @@ const files = new Map([
   ['/study-plan-form.js', 'text/javascript'],
   ...['library', 'library-archive', 'library-drive', 'library-store', 'library-reader', 'library-stats', 'library-worker', 'library-zoom'].map((name) => [`/${name}.js`, 'text/javascript']),
   ['/library.css', 'text/css'],
+  ['/orbita.css', 'text/css'], ['/horizon.svg', 'image/svg+xml'],
   ['/vendor/unrar.js', 'text/javascript'], ['/vendor/unrar.wasm', 'application/wasm'],
   ['/vendor/pdf.js', 'text/javascript'], ['/vendor/pdf.worker.js', 'text/javascript'],
   ['/dynamic-island.js', 'text/javascript'],

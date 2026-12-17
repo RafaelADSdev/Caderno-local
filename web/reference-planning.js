@@ -264,21 +264,23 @@ export function renderReferenceCalendar({ html, agendaFor, options = {}, now = n
   }
   const monthSelection = compact && mode === 'month' ? getItems(selected) : null;
   const calendarIcons = compact ? { month: 'events', week: 'board', day: 'day', agenda: 'agenda' } : {};
-  const filter = (action, icon, label, pressed) => actionButton(action, compact ? planningIcon(icon) : label, '', { pressed, ariaLabel: label });
+  const filter = (action, icon, label, pressed) => {
+    const shortLabel = icon === 'events' ? 'Feriados' : label;
+    return actionButton(action, compact ? planningIcon(icon) + shortLabel : label, '', { pressed, ariaLabel: label });
+  };
   return `<section class="reference-planning reference-calendar" data-compact="${compact}" aria-label="Calendário">
     ${header(planningIcon('events'), 'Calendário', 'Eventos conectados a tarefas e projetos.',
       filter('plan-calendar-tasks', 'tasks', 'Tarefas', !options.hideTasks) +
       filter('plan-calendar-habits', 'repeat', 'Hábitos', Boolean(options.showHabits)) +
       filter('plan-calendar-holidays', 'events', 'Feriados nacionais de data fixa', !options.hideHolidays) +
       (hasBirthday ? filter('plan-calendar-celebrations', 'celebration', 'Celebrações', !options.hideCelebrations) : '') +
-      (compact ? '' : addButton('events', 'Novo evento')))}
+      addButton('events', 'Novo evento'))}
     <div class="planning-toolbar"><h2>${capitalize((mode === 'day' ? dayAndMonth : monthAndYear).format(parseDay(selected)))}</h2>
       ${arrows('plan-calendar')}${segmented(calendarModes, 'plan-calendar-mode', mode, 'Visualização do calendário', { icons: calendarIcons })}
     </div>
     <div class="planning-calendar-surface">${surface}</div>
     ${monthSelection ? `<section class="planning-day-summary"><h2>${capitalize(longDay.format(parseDay(selected)))}</h2>
       ${monthSelection.length ? monthSelection.map((item) => calendarItem(item, html, { day: selected })).join('') : '<p>Nenhum evento neste dia.</p>'}</section>` : ''}
-    ${compact ? '<button type="button" class="planning-calendar-fab" data-action="add" data-collection="events" aria-label="Novo evento">+</button>' : ''}
   </section>`;
 }
 
