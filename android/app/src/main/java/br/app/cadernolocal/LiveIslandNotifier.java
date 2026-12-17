@@ -10,7 +10,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.text.SpannableString;
+import android.text.style.TypefaceSpan;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,7 +35,7 @@ final class LiveIslandNotifier {
     static final String CHANNEL_ID = "live_island";
     static final String ACTION_ISLAND = "br.app.cadernolocal.ISLAND_ACTION";
     static final String EXTRA_COMMAND = "command";
-    private static final int NOTIFICATION_ID = 42;
+    static final int NOTIFICATION_ID = 42;
     private static final int MAX_PAYLOAD_BYTES = 16 * 1024;
     private static final String ACTION_PREFS = "live_island_actions";
     private static final String ACTION_QUEUE = "queue";
@@ -113,12 +124,28 @@ final class LiveIslandNotifier {
         return raw;
     }
 
-    static void cancel(Context context) {
+    private static final Handler CLOCK = new Handler(Looper.getMainLooper());
+    private static Runnable ticker;
+    private static Notification runningCard;
+
+    private static void stopClock() {
+        if (ticker != null) CLOCK.removeCallbacks(ticker);
+        ticker = null;
+        runningCard = null;
+        CLOCK.post(() -> {
+            synchronized (LiveIslandNotifier.class) {
+                if (ticker == null) IslandTimerService.detach();
+            }
+        });
+    }
+
+    static synchronized void cancel(Context context) {
+        stopClock();
         context.getSystemService(NotificationManager.class).cancel(NOTIFICATION_ID);
     }
 
     @SuppressLint("MissingPermission")
-    static String sync(Context context, String payload) {
+    static synchronized String sync(Context context, String payload) {
         if (payload == null || payload.length() > MAX_PAYLOAD_BYTES) {
             return "{\"ok\":false,\"reason\":\"invalid\"}";
         }
@@ -158,8 +185,12 @@ final class LiveIslandNotifier {
         PendingIntent tapIntent = PendingIntent.getActivity(
                 context, 4200, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        boolean workout = "workout".equals(kind);
+        boolean session = workout || "focus".equals(kind);
+        int symbol = workout ? R.drawable.ic_live_workout
+                : session ? R.drawable.ic_live_focus : R.drawable.ic_reminder_notification;
         Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_reminder_notification)
+                .setSmallIcon(symbol)
                 .setContentTitle(title)
                 .setContentText(subtitle.isEmpty() ? title : subtitle)
                 .setOngoing(true)
@@ -167,6 +198,13 @@ final class LiveIslandNotifier {
                 .setColor(accentColor)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setContentIntent(tapIntent);
+
+        if (session) {
+            builder.setLargeIcon(sessionIcon(context, symbol, workout))
+                    .setColor(workout ? 0xff087965 : 0xff6643bd)
+                    .setContentText(title)
+                    .setSubText("none".equals(timerMode) ? "Em pausa" : workout ? "Treino" : "Foco");
+        }
 
         if (Build.VERSION.SDK_INT >= 31) {
             if ("workout".equals(kind)) builder.setCategory(Notification.CATEGORY_WORKOUT);
@@ -177,32 +215,12 @@ final class LiveIslandNotifier {
         }
 
         boolean hasLiveTimer = ("countdown".equals(timerMode) || "stopwatch".equals(timerMode)) && whenMillis > 0;
-        if ("countdown".equals(timerMode) && whenMillis > 0) {
-            builder.setWhen(whenMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
-                    .setTimeoutAfter(Math.max(1L, whenMillis - System.currentTimeMillis()));
-        } else if ("stopwatch".equals(timerMode) && whenMillis > 0) {
-            builder.setWhen(whenMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(false);
-        } else {
-            builder.setShowWhen(false).setUsesChronometer(false);
+        builder.setShowWhen(false);
+        if (!session && Build.VERSION.SDK_INT >= 36 && !chip.isEmpty()) {
+            builder.setShortCriticalText(chip);
         }
-
-        if (Build.VERSION.SDK_INT >= 36) {
-            if (!chip.isEmpty()) {
-                builder.setShortCriticalText(chip.length() > 7 ? chip.substring(0, 7) : chip);
-            }
-            if (maxProgress > 0) {
-                Notification.ProgressStyle style = new Notification.ProgressStyle()
-                        .setStyledByProgress(true)
-                        .addProgressSegment(new Notification.ProgressStyle.Segment(maxProgress).setColor(accentColor))
-                        .setProgress(Math.min(progress, maxProgress));
-                builder.setStyle(style);
-            }
-        } else {
-            if (maxProgress > 0) {
-                builder.setProgress(maxProgress, Math.min(progress, maxProgress), false);
-            } else if (!subtitle.isEmpty()) {
-                builder.setStyle(new Notification.BigTextStyle().bigText(subtitle));
-            }
+        if (session && !hasLiveTimer && maxProgress > 0) {
+            builder.setProgress(maxProgress, Math.min(progress, maxProgress), false);
         }
 
         JSONArray actions = data.optJSONArray("actions");
@@ -237,6 +255,72 @@ final class LiveIslandNotifier {
             }
         }
 
+        stopClock();
+        if (session) {
+            final String activity = title;
+            builder.setDeleteIntent(PendingIntent.getBroadcast(context, 4240,
+                    new Intent(context, LiveIslandActionReceiver.class).setAction(ACTION_ISLAND)
+                            .putExtra(EXTRA_COMMAND, "dismiss-island"), PendingIntent.FLAG_IMMUTABLE));
+            boolean countdown = "countdown".equals(timerMode);
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            PowerManager power = context.getSystemService(PowerManager.class);
+            // HyperOS can use the title instead of the system chronometer in compact mode.
+            // Reuse the notification and its actions. Derive time from the original anchor.
+            Runnable timer = new Runnable() {
+                private boolean first = true;
+
+                @Override
+                public void run() {
+                    synchronized (LiveIslandNotifier.class) {
+                        if (ticker != this) return;
+                        long now = System.currentTimeMillis();
+                        long seconds = IslandClock.seconds(whenMillis, now, countdown);
+                        if (countdown && seconds == 0) {
+                            cancel(context);
+                            return;
+                        }
+                        if (first || power.isInteractive()) {
+                            String time = hasLiveTimer ? IslandClock.display(seconds) : chip;
+                            SpannableString digits = new SpannableString(time);
+                            digits.setSpan(new TypefaceSpan("monospace"), 0, time.length(), 0);
+                            builder.setContentTitle(digits);
+                            if (Build.VERSION.SDK_INT >= 36) builder.setShortCriticalText(time);
+                            if (maxProgress > 0 && countdown) {
+                                int done = (int) Math.max(0, maxProgress - seconds);
+                                if (Build.VERSION.SDK_INT >= 36) {
+                                    builder.setStyle(new Notification.ProgressStyle()
+                                            .addProgressSegment(new Notification.ProgressStyle.Segment(maxProgress)
+                                                    .setColor(accentColor)).setProgress(done));
+                                } else builder.setProgress(maxProgress, done, false);
+                            }
+                            if (countdown) builder.setTimeoutAfter(Math.max(1, whenMillis - now));
+                            Bundle details = new Bundle();
+                            details.putBoolean("android.requestPromotedOngoing", true);
+                            details.putString("miui.focus.param", buildXiaomiFocusParam(kind, time, activity,
+                                    time, timerMode, whenMillis, hasLiveTimer, first && expandFirst));
+                            builder.addExtras(details);
+                            try {
+                                Notification card = builder.build();
+                                runningCard = card;
+                                manager.notify(NOTIFICATION_ID, card);
+                                if (first && hasLiveTimer) IslandTimerService.begin(context);
+                            } catch (SecurityException denied) {
+                                stopClock();
+                                return;
+                            }
+                            first = false;
+                        }
+                        if (hasLiveTimer) CLOCK.postDelayed(this, IslandClock.nextTick(whenMillis, now));
+                        else stopClock();
+                    }
+                }
+            };
+            ticker = timer;
+            timer.run();
+            if (!notificationsAllowed(context)) return "{\"ok\":false,\"reason\":\"permission\"}";
+            return "{\"ok\":true,\"active\":true}";
+        }
+
         Bundle extras = new Bundle();
         extras.putBoolean("android.requestPromotedOngoing", true);
         String xiaomiParam = buildXiaomiFocusParam(
@@ -250,6 +334,27 @@ final class LiveIslandNotifier {
         } catch (SecurityException error) {
             return "{\"ok\":false,\"reason\":\"permission\"}";
         }
+    }
+
+    static synchronized Notification runningNotification() {
+        return runningCard;
+    }
+
+    private static Bitmap sessionIcon(Context context, int symbol, boolean workout) {
+        Bitmap image = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setShader(new LinearGradient(0, 0, 144, 144,
+                workout ? 0xff139a80 : 0xff9272ed, workout ? 0xff074c49 : 0xff43268e,
+                Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(0, 0, 144, 144, 38, 38, fill);
+        Drawable glyph = context.getDrawable(symbol);
+        if (glyph != null) {
+            glyph.setBounds(25, 25, 119, 119);
+            if (workout) canvas.rotate(-35, 72, 72);
+            glyph.draw(canvas);
+        }
+        return image;
     }
 
     static String buildXiaomiFocusParam(
