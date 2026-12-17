@@ -23,7 +23,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public final class CapturePanelActivity extends Activity {
-    private static final int LILAC = 0xffc6b5ff, MINT = 0xff7ce7c6, INK = 0xff161423;
+    private static final int LILAC = 0xffc6b5ff, INK = 0xff161423;
     private String token;
     private boolean task, saving;
     private TextView notes, tasks, hint, submit;
@@ -91,7 +91,7 @@ public final class CapturePanelActivity extends Activity {
 
         LinearLayout tabs = row();
         notes = text("Nota", 15, LILAC);
-        tasks = text("Tarefa", 15, MINT);
+        tasks = text("Tarefa", 15, LILAC);
         notes.setOnClickListener(v -> select(false));
         tasks.setOnClickListener(v -> select(true));
         tabs.addView(notes, -2, dp(44));
@@ -155,12 +155,12 @@ public final class CapturePanelActivity extends Activity {
         if (saving) return;
         task = next;
         style(notes, R.drawable.ic_capture_note, task ? 0xffd0ccdf : LILAC, task ? 0 : 0x32ac91ff);
-        style(tasks, R.drawable.ic_capture_task, task ? MINT : 0xffd0ccdf, task ? 0x2426d6a8 : 0);
+        style(tasks, R.drawable.ic_capture_task, task ? LILAC : 0xffd0ccdf, task ? 0x32ac91ff : 0);
         notes.setSelected(!task);
         tasks.setSelected(task);
         input.setHint(task ? "O que precisa ser feito?" : "Escreva uma ideia…");
         submit.setText(task ? "Criar tarefa" : "Salvar nota");
-        style(submit, R.drawable.ic_capture_send, INK, task ? MINT : LILAC);
+        style(submit, R.drawable.ic_capture_send, INK, LILAC);
         validateText();
     }
 

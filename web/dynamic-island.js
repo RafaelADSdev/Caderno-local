@@ -75,8 +75,8 @@ export function resolveIslandState({
       progress: 0,
       maxProgress: 0,
       progressRatio: 0,
-      accent: 'green',
-      accentHex: '#2f9468',
+      accent: 'violet',
+      accentHex: '#7555bf',
       elapsedSeconds: elapsed,
       durationSeconds: Math.max(3600, elapsed + 60),
     };

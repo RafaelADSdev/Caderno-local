@@ -179,7 +179,7 @@ final class LiveIslandNotifier {
         int progress = Math.max(0, data.optInt("progress", 0));
         int maxProgress = Math.max(0, data.optInt("maxProgress", 0));
         boolean expandFirst = data.optBoolean("expandFirst", false);
-        String accentRaw = data.optString("accentHex", "#694e9f");
+        String accentRaw = "workout".equals(kind) ? "#7555bf" : data.optString("accentHex", "#694e9f");
         int accentColor = HEX_COLOR.matcher(accentRaw).matches()
                 ? Color.parseColor(accentRaw)
                 : Color.rgb(105, 78, 159);
@@ -206,7 +206,7 @@ final class LiveIslandNotifier {
 
         if (session) {
             builder.setLargeIcon(sessionIcon(context, symbol, workout))
-                    .setColor(workout ? 0xff087965 : 0xff6643bd)
+                    .setColor(0xff6643bd)
                     .setContentText(title)
                     .setSubText("none".equals(timerMode) ? "Em pausa" : workout ? "Treino" : "Foco");
         }
@@ -360,7 +360,7 @@ final class LiveIslandNotifier {
         Canvas canvas = new Canvas(image);
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         fill.setShader(new LinearGradient(0, 0, 144, 144,
-                workout ? 0xff139a80 : 0xff9272ed, workout ? 0xff074c49 : 0xff43268e,
+                0xff9272ed, 0xff43268e,
                 Shader.TileMode.CLAMP));
         canvas.drawCircle(72, 72, 71, fill);
         fill.setShader(null);

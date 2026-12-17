@@ -10,6 +10,8 @@
     </style>
     <style name="TimerPanelTheme" parent="android:style/Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorAccent">#C6B5FF</item>
+        <item name="android:textColorHighlight">#557555BF</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimAmount">0.36</item>
         <item name="android:windowMinWidthMajor">0dp</item>

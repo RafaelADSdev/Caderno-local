@@ -98,7 +98,7 @@ public final class TimerPanelActivity extends Activity {
             return;
         }
         workout = "workout".equals(card.extras.getString("caderno.kind"));
-        accent = workout ? 0xff72e7bd : 0xffc1afff;
+        accent = 0xffc1afff;
         setFinishOnTouchOutside(true);
         getWindow().setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -106,7 +106,7 @@ public final class TimerPanelActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(16), dp(20), dp(8));
         GradientDrawable surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{workout ? 0xff16332f : 0xff30274c, 0xff14151c, 0xff101116});
+                new int[]{0xff30274c, 0xff14151c, 0xff101116});
         surface.setCornerRadius(dp(30));
         surface.setStroke(dp(1), 0x28ffffff);
         panel.setBackground(surface);
