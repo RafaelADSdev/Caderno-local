@@ -220,7 +220,8 @@ export function buildAndroidIslandPayload(resolved, { expandFirst = false, allow
     kind: resolved.kind,
     title: resolved.title,
     subtitle: resolved.subtitle,
-    chip: resolved.chip,
+    // Android gives short critical text priority over its live chronometer.
+    chip: resolved.timerMode === 'none' ? resolved.chip : undefined,
     timerMode: resolved.timerMode,
     whenMillis: resolved.whenMillis,
     progress: resolved.progress,

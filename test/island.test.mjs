@@ -116,6 +116,29 @@ test('buildAndroidIslandPayload gera ações nativas e respeita modo ambiente', 
   assert.deepEqual(workoutPayload.actions.map((item) => item.id), ['workout-toggle', 'finish-workout', 'dismiss-island']);
 });
 
+test('ilha compacta usa o relógio nativo ao correr e texto fixo apenas em pausa', () => {
+  const now = 100000;
+  const payload = input => JSON.parse(JSON.stringify(buildAndroidIslandPayload(resolveIslandState({ now, ...input }))));
+  const workout = { active: true, running: true, startedAt: now, accumulatedSeconds: 0 };
+  for (const elapsed of [0, 39000]) {
+    const live = payload({ workout, now: now + elapsed });
+    assert.equal(live.timerMode, 'stopwatch');
+    assert.equal(live.whenMillis, now);
+    assert.equal(Object.hasOwn(live, 'chip'), false);
+  }
+  const paused = payload({ workout: { ...workout, running: false, accumulatedSeconds: 39 } });
+  assert.equal(paused.chip, '00:39');
+  const resumed = payload({ workout: { ...workout, accumulatedSeconds: 39 } });
+  assert.equal(resumed.whenMillis, now - 39000);
+  assert.equal(Object.hasOwn(resumed, 'chip'), false);
+  const focus = payload({ focus: { deadline: now + 90000 } });
+  assert.equal(focus.timerMode, 'countdown');
+  assert.equal(focus.whenMillis, now + 90000);
+  assert.equal(Object.hasOwn(focus, 'chip'), false);
+  assert.equal(payload({ focus: { paused: true, seconds: 90 } }).chip, '01:30');
+  assert.equal(payload({ pinned: { kind: 'task', id: '1', title: 'Teste' } }).chip, 'Agora');
+});
+
 test('servidor serve arquivos da Ilha, manifesto PWA e CSP com media-src/manifest-src', async (t) => {
   const { port, origin } = await localOrigin();
   const app = createCadernoServer({ origin });
