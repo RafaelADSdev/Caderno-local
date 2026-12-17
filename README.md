@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  Um organizador pessoal para Windows, Android e web, com modo offline e sincronização pela sua conta.
+  Um organizador pessoal para Windows, Android e web, com login obrigatório e sincronização pela sua conta.
 </p>
 
 <p align="center">
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.0/Caderno-Local-1.8.0-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.1/Caderno-Local-1.8.1-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
   <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.0/Caderno-Local-1.8.0-Android.apk"><strong>Baixar para Android</strong></a> ·
   <a href="https://caderno.srv1113578.stayx.cloud/login"><strong>Abrir no navegador</strong></a>
 </p>
@@ -61,7 +61,7 @@ O Caderno separa o título, o prazo, o horário, a etiqueta e a prioridade. Voc�
 ## A mesma conta no PC e no celular
 
 1. Instale o **EXE** no Windows e o **APK** no Android.
-2. Em cada aparelho, abra **Configurações → Conta → Entrar na conta** e escolha **Continuar com o Google**. Use o mesmo Gmail.
+2. Em cada aparelho, na tela de entrada, escolha **Continuar com o Google**. Use o mesmo Gmail.
 3. Depois de autenticar no navegador, use **Abrir o Caderno** para voltar ao app. A primeira sessão pode mostrar a apresentação.
 
 Os registros da conta são salvos no servidor. Com o app aberto e conectado, as alterações aparecem automaticamente nos outros aparelhos. Para verificar na hora, use **Configurações → Conta → Atualizar registros**. A aparência e a navegação são preferências de cada aparelho.
@@ -76,9 +76,11 @@ Subpastas e arquivos aparecem em ordem alfabética, com `Volume 2` antes de `Vol
 
 O tempo é contado só com a página na tela e pausa depois de 3 minutos sem interação. A aba **Estatísticas** mostra o tempo total e por HQ, os últimos 30 dias, as sequências de dias, as médias por página e por HQ concluída, o horário em que você mais lê e o tempo por pasta. O progresso e as estatísticas são sincronizados entre o PC e o celular pela conta. As capas e as cópias offline ficam em cada aparelho.
 
-### Modo offline e backup
+### Acesso e backup
 
-**Voltar ao modo local** abre o caderno salvo no aparelho. Para levar registros do modo local a uma conta ou a outro aparelho, exporte um JSON em **Backup** e restaure no destino. Os backups JSON da versão 1.0 continuam legíveis. A restauração substitui os registros atuais do destino. Exporte uma cópia deles primeiro se precisar preservá-los.
+Abra o aplicativo com internet e entre na sua conta. Para usar registros antigos do modo local, exporte um JSON antes de atualizar e restaure em **Backup**. A restauração substitui os registros da conta. Exporte uma cópia deles primeiro.
+
+No Android, inicie um foco, treino ou fixe uma tarefa e permita notificações. O sistema decide se mostra a atividade na ilha ou na área de notificações.
 
 O Android também exibe manchetes atualizadas pela internet. A última lista carregada fica disponível para consulta offline.
 

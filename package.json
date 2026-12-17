@@ -1,7 +1,7 @@
 {
   "name": "caderno-local",
   "productName": "Caderno Local",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "private": true,
   "type": "module",
   "description": "Organizador pessoal offline para rotina, projetos, registros e finanças.",
@@ -21,7 +21,7 @@
   "build": {
     "appId": "br.app.cadernolocal",
     "directories": { "output": "build/windows" },
-    "files": ["desktop/main.cjs", "desktop/preload.cjs", "desktop/icon.png", "web/**/*"],
+    "files": ["desktop/main.cjs", "desktop/icon.png"],
     "win": {
       "target": "nsis",
       "icon": "desktop/icon.png",

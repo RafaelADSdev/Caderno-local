@@ -49,7 +49,7 @@ final class LiveIslandNotifier {
         channel.setSound(null, null);
         channel.enableVibration(false);
         channel.setShowBadge(false);
-        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
@@ -165,7 +165,7 @@ final class LiveIslandNotifier {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setColor(accentColor)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setContentIntent(tapIntent);
 
         if (Build.VERSION.SDK_INT >= 31) {
@@ -178,7 +178,8 @@ final class LiveIslandNotifier {
 
         boolean hasLiveTimer = ("countdown".equals(timerMode) || "stopwatch".equals(timerMode)) && whenMillis > 0;
         if ("countdown".equals(timerMode) && whenMillis > 0) {
-            builder.setWhen(whenMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
+            builder.setWhen(whenMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+                    .setTimeoutAfter(Math.max(1L, whenMillis - System.currentTimeMillis()));
         } else if ("stopwatch".equals(timerMode) && whenMillis > 0) {
             builder.setWhen(whenMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(false);
         } else {

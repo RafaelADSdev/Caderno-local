@@ -3,7 +3,8 @@ plugins {
 }
 
 def accountOrigin = providers.gradleProperty('cadernoAndroidAccountOrigin')
-        .orElse(providers.environmentVariable('CADERNO_ANDROID_ACCOUNT_ORIGIN')).getOrElse('').trim()
+        .orElse(providers.environmentVariable('CADERNO_ANDROID_ACCOUNT_ORIGIN')).getOrElse('https://caderno.srv1113578.stayx.cloud').trim()
+if (accountOrigin.isEmpty()) throw new GradleException("A origem da conta é obrigatória.")
 if (!accountOrigin.isEmpty()) {
     URI origin
     try {
@@ -27,15 +28,15 @@ android {
         applicationId 'br.app.cadernolocal'
         minSdk 26
         targetSdk 36
-        versionCode 18
-        versionName '1.8.0'
+        versionCode 19
+        versionName '1.8.1'
         buildConfigField 'String', 'CADERNO_ACCOUNT_ORIGIN', '"' + accountOrigin + '"'
         manifestPlaceholders = [accountCallbackEnabled: !accountOrigin.isEmpty()]
     }
 
     buildFeatures { buildConfig = true }
 
-    sourceSets.main.assets.srcDirs = [rootProject.file('../web')]
+
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -42,9 +42,7 @@ function profile({ account, html, nativeAccountAvailable, nativePlatform }) {
   return panel('Perfil', 'Seus dados de acesso ao Caderno.', `<div class="reference-settings-profile"><div class="reference-settings-avatar" aria-hidden="true">${html(initials)}</div><div class="reference-settings-fields">${readonlyField('Nome', account?.name, html)}${readonlyField('E-mail', account?.email, html, 'email')}</div></div>`)
     + panel('Sincronização', 'Os registros salvos nesta conta aparecem nos aparelhos conectados à mesma conta.', buttons([['action', 'refresh-account', 'Atualizar registros']]))
     + panel('Sessão', 'Gerencie o acesso à sua conta neste aparelho.', buttons([['action', 'logout', 'Sair da conta']]))
-    + panel('Backup', 'Exporte seus registros ou restaure uma cópia dos seus dados.', buttons([['view', 'backup', 'Abrir backup']]))
-    + (nativePlatform ? panel('Neste aparelho', 'Abra seus registros locais quando quiser.',
-      `<a class="button reference-button button-secondary" href="/auth/${html(nativePlatform)}/local">Voltar ao modo local</a>`) : '');
+    + panel('Backup', 'Exporte seus registros ou restaure uma cópia dos seus dados.', buttons([['view', 'backup', 'Abrir backup']]));
 }
 
 function appearance({ preferences, climates, fonts, html }) {
@@ -57,8 +55,8 @@ function appearance({ preferences, climates, fonts, html }) {
 function navigation({ preferences, html, hiddenQuickActions }) {
   const shortcuts = quickCreateActions.map(([id, label, icon = id]) => `<label class="reference-settings-quick-option">${referenceModuleIcon(icon)}<span>${html(label)}</span><input type="checkbox" data-action="toggle-quick-create" value="${id}"${hiddenQuickActions.has(id) ? '' : ' checked'}></label>`).join('');
   return panel('Barra de navegação', 'Escolha onde aparecem os atalhos do Caderno.', preferencesField('Posição', 'nav', preferences.nav, [['floating', 'Barra flutuante'], ['fixed', 'Menu lateral']], html))
-    + panel('Ilha Dinâmica', 'Acompanhe foco, treinos, atividade fixada e ações rápidas no topo, na Dynamic Island (iPhone) e no HyperIsland (Xiaomi).',
-      `<div class="reference-settings-fields">${preferencesField('Exibição no topo', 'islandMode', preferences.islandMode ?? 'always', [['always', 'Sempre visível (resumo e ações)'], ['active', 'Apenas com atividade ao vivo'], ['off', 'Oculta']], html)}${preferencesField('Dynamic Island no iPhone (áudio)', 'islandAudio', preferences.islandAudio ?? 'silent', [['silent', 'Silencioso (manter na Ilha e Tela Bloqueada)'], ['ambient', 'Som ambiente suave de foco'], ['off', 'Desativado']], html)}</div>`)
+    + (globalThis.CadernoAndroidIsland ? panel('Atividades ao vivo', 'Ao iniciar um foco, treino ou fixar uma atividade, o Android mostra uma notificação. A exibição na ilha depende do modelo e das permissões do sistema.',
+      preferencesField('Barra de status', 'islandMode', preferences.islandMode === 'off' ? 'off' : 'active', [['active', 'Ativada'], ['off', 'Desativada']], html)) : '')
     + panel('Criação rápida', 'Escolha quais atalhos aparecem ao tocar no botão + no celular.', `<div class="reference-settings-quick-options" aria-label="Atalhos de criação rápida" role="group">${shortcuts}</div>${buttons([['action', 'reset-quick-create', 'Restaurar atalhos padrão']])}`);
 }
 

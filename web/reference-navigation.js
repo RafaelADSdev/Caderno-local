@@ -85,7 +85,6 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
   root.hidden = true;
   root.innerHTML = `<header class="reference-toolbar">
     <span class="reference-breadcrumb"></span>
-    <div class="reference-island-slot" data-island-slot></div>
     <div class="reference-utility">
       <button type="button" class="reference-search" data-action="reference-catalog" aria-haspopup="dialog" aria-controls="reference-catalog" aria-expanded="false" aria-label="Buscar módulos">${referenceModuleIcon('search')}<span>Buscar...</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <button type="button" class="reference-bell" data-action="reference-notifications" aria-label="Notificações" aria-expanded="false" aria-controls="reference-notifications">${referenceModuleIcon('reminders')}<span class="reference-bell-indicator" hidden></span></button>
@@ -116,7 +115,6 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
   document.body.prepend(root);
 
   const toolbar = root.querySelector('.reference-toolbar');
-  const islandSlot = root.querySelector('[data-island-slot]');
   const dock = root.querySelector('.reference-dock');
   const catalog = root.querySelector('.reference-catalog');
   const handle = catalog.querySelector('.reference-catalog-handle');
@@ -565,7 +563,6 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
     updateNotifications: showNoticeList,
     openCatalog,
     dismissOverlays,
-    islandSlot,
     destroy() {
       closeCatalog(false);
       closeCreateMenu(false);

@@ -17,8 +17,8 @@ final class AndroidAccountLinks {
         return origin != null && "https".equals(origin.getScheme()) && origin.getHost() != null;
     }
 
-    String loginUrl() {
-        return origin + "/login?platform=android";
+    String startUrl() {
+        return origin + "/inicio";
     }
 
     boolean isAccountUrl(String value) {
@@ -56,11 +56,6 @@ final class AndroidAccountLinks {
                 || !"/complete".equals(url.getRawPath()) || url.getRawFragment() != null
                 || url.getRawQuery() == null || !GRANT_QUERY.matcher(url.getRawQuery()).matches()) return null;
         return origin + "/drive/finish?" + url.getRawQuery();
-    }
-
-    boolean isLocalExit(String value) {
-        URI url = accountRoute(value, "/auth/android/local");
-        return url != null && url.getRawQuery() == null;
     }
 
     String finishUrl(String callback) {

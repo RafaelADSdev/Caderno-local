@@ -136,10 +136,10 @@ export function renderReferenceFocus({
   const paused = focusSeconds > 0 && focusSeconds < focusMinutes * 60;
   if (focusDeadline && !focusMinimized) return `<section class="reference-insights insight-focus-active" aria-label="Sessão de foco">
     <h1 class="sr-only">Produtividade</h1><div>${selectedTitle ? `<p>${html(selectedTitle)}</p>` : ''}${clock}
-    <div class="insight-focus-actions">${action('Pausar sessão', 'focus-toggle', 'insight-primary')}${action('Minimizar para a Ilha', 'focus-minimize')}${action('Concluir agora', 'focus-complete-now')}${action('Reiniciar', 'focus-reset')}</div></div>
+    <div class="insight-focus-actions">${action('Pausar sessão', 'focus-toggle', 'insight-primary')}${action('Minimizar', 'focus-minimize')}${action('Concluir agora', 'focus-complete-now')}${action('Reiniciar', 'focus-reset')}</div></div>
   </section>`;
-  const minimizedBanner = focusDeadline && focusMinimized ? `<section class="insight-focus-live-banner" aria-label="Sessão ativa na Ilha">
-    <div><span class="insight-focus-live-badge">Sessão ativa na Ilha</span><strong>${html(selectedTitle || 'Foco livre')}</strong></div>
+  const minimizedBanner = focusDeadline && focusMinimized ? `<section class="insight-focus-live-banner" aria-label="Sessão em andamento">
+    <div><span class="insight-focus-live-badge">Sessão em andamento</span><strong>${html(selectedTitle || 'Foco livre')}</strong></div>
     <p id="focus-clock" class="insight-focus-clock" role="timer">${html(focusTime)}</p>
     <div class="insight-focus-actions">${action('Tela cheia', 'focus-expand', 'insight-primary')}${action('Pausar', 'focus-toggle')}${action('Concluir agora', 'focus-complete-now')}</div>
   </section>` : '';

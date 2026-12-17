@@ -14,12 +14,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.CookieManager;
-import android.webkit.ServiceWorkerController;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -30,29 +28,17 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
     private static final int SHELL_COLOR = Color.rgb(240, 238, 251);
-    private static final String HOST = "appassets.androidplatform.net";
-    private static final String ASSET_PATH = "/assets/";
-    private static final String HOME_PAGE = "https://" + HOST + ASSET_PATH + "index.html";
-    private static final String ACCOUNT_WAS_VISIBLE = "caderno_account_was_visible";
     private static final int REMINDER_PERMISSION_REQUEST = 61;
     private static final String REMINDERS_OPEN = "document.dispatchEvent(new Event('caderno-reminders-open'))";
     private static final String REMINDERS_STATUS = "document.dispatchEvent(new Event('caderno-reminders-status'))";
     private static final String NEWS_CHANGED = "document.dispatchEvent(new Event('caderno-news-changed'))";
     private static final String ISLAND_ACTION = "document.dispatchEvent(new Event('caderno-island-action'))";
-    private static final String LOCAL_CSP = "default-src 'self'; img-src 'self' data: blob:; "
-            + "media-src 'self' data: blob:; manifest-src 'self'; "
-            + "style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; "
-            + "worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; "
-            + "base-uri 'none'; form-action 'none'";
     private static final String BACK_IN_PAGE = """
             (() => {
               if (typeof window.cadernoBack === 'function') return Boolean(window.cadernoBack());
@@ -70,7 +56,6 @@ public final class MainActivity extends Activity {
             })()
             """;
 
-    private WebView webView;
     private WebView accountWebView;
     private FrameLayout rootLayout;
     private final AndroidAccountLinks accountLinks = new AndroidAccountLinks(BuildConfig.CADERNO_ACCOUNT_ORIGIN);
@@ -93,12 +78,9 @@ public final class MainActivity extends Activity {
         news = NewsRepository.get(this);
         news.addListener(newsListener);
         LiveIslandNotifier.setListener(islandListener);
-        webView = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         rootLayout = root;
         root.setBackgroundColor(SHELL_COLOR);
-        root.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -116,12 +98,9 @@ public final class MainActivity extends Activity {
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(lightBars, lightBars);
         }
-        configureWebView();
         ReminderScheduler.prepareChannel(this);
         LiveIslandNotifier.prepareChannel(this);
-        webView.loadUrl(HOME_PAGE);
-        if (!readAccountIntent(getIntent()) && !readDriveReturn(getIntent()) && !openReminders.get() && savedInstanceState != null
-                && savedInstanceState.getBoolean(ACCOUNT_WAS_VISIBLE)) openAccount();
+        if (!readAccountIntent(getIntent()) && !readDriveReturn(getIntent())) openAccount();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
@@ -144,31 +123,7 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
     }
 
-    private void configureWebView() {
-        configureRestrictedSettings(webView);
-        ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setBlockNetworkLoads(true);
-        webView.setBackgroundColor(SHELL_COLOR);
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !HOME_PAGE.equals(request.getUrl().toString());
-            }
-
-            @Override
-            public WebResourceResponse shouldInterceptRequest(
-                    WebView view, WebResourceRequest request) {
-                return openLocalAsset(request);
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                if (!HOME_PAGE.equals(url)) return;
-                notifyReminderStatus();
-                notifyNewsChanged();
-                notifyIslandAction();
-                if (openReminders.get()) emitReminderEvent(REMINDERS_OPEN);
-            }
-        });
+    private void configureFileChooser(WebView webView) {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -190,8 +145,6 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new ReminderBridge(), "CadernoAndroidReminders");
         webView.addJavascriptInterface(new NewsBridge(), "CadernoAndroidNews");
         webView.addJavascriptInterface(new AttachmentsBridge(), "CadernoAndroidFiles");
-        webView.addJavascriptInterface(new IslandBridge(), "CadernoAndroidIsland");
-        if (accountLinks.isAvailable()) webView.addJavascriptInterface(new AccountBridge(), "CadernoAndroidAccount");
     }
 
     private void createAccountWebView() {
@@ -207,10 +160,6 @@ public final class MainActivity extends Activity {
                 Uri url = request.getUrl();
                 String address = url.toString();
                 if (!request.isForMainFrame()) return !accountLinks.isAccountUrl(address);
-                if ("GET".equals(request.getMethod()) && accountLinks.isLocalExit(address)) {
-                    showLocalMode();
-                    return true;
-                }
                 if ("GET".equals(request.getMethod()) && accountLinks.isBrowserStart(address)) {
                     // Persist the initiating WebView's binding cookie before switching activities.
                     CookieManager.getInstance().flush();
@@ -239,9 +188,17 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (accountLinks.isAccountUrl(url)) notifyIslandAction();
+                if (!accountLinks.isAccountUrl(url)) return;
+                view.clearHistory();
+                if ("/inicio".equals(Uri.parse(url).getPath())) {
+                    notifyIslandAction();
+                } else {
+                    LiveIslandNotifier.cancel(MainActivity.this);
+                    LiveIslandNotifier.consumeActions(MainActivity.this);
+                }
             }
         });
+        configureFileChooser(accountWebView);
         accountWebView.addJavascriptInterface(new IslandBridge(), "CadernoAndroidIsland");
         rootLayout.addView(accountWebView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -259,23 +216,8 @@ public final class MainActivity extends Activity {
         if (!accountLinks.isAvailable() || isDestroyed() || isFinishing()) return;
         if (accountWebView == null) {
             createAccountWebView();
-            accountWebView.loadUrl(accountLinks.loginUrl());
+            accountWebView.loadUrl(accountLinks.startUrl());
         }
-        showAccountMode();
-    }
-
-    private void showAccountMode() {
-        webView.setVisibility(View.GONE);
-        accountWebView.setVisibility(View.VISIBLE);
-    }
-
-    private void showLocalMode() {
-        if (accountWebView != null) accountWebView.setVisibility(View.GONE);
-        webView.setVisibility(View.VISIBLE);
-    }
-
-    private boolean accountIsVisible() {
-        return accountWebView != null && accountWebView.getVisibility() == View.VISIBLE;
     }
 
     private boolean readAccountIntent(Intent intent) {
@@ -285,7 +227,6 @@ public final class MainActivity extends Activity {
         intent.setData(null);
         intent.setAction(null);
         if (accountWebView == null) createAccountWebView();
-        showAccountMode();
         accountWebView.loadUrl(finish);
         return true;
     }
@@ -308,7 +249,6 @@ public final class MainActivity extends Activity {
         readIslandIntent(intent);
         readReminderIntent(intent);
         if (openReminders.get()) {
-            showLocalMode();
             emitReminderEvent(REMINDERS_OPEN);
         }
     }
@@ -321,7 +261,6 @@ public final class MainActivity extends Activity {
         intent.setData(null);
         intent.setAction(null);
         if (accountWebView == null) createAccountWebView();
-        showAccountMode();
         accountWebView.loadUrl(finish);
         return true;
     }
@@ -354,24 +293,19 @@ public final class MainActivity extends Activity {
     }
 
     private void notifyNewsChanged() {
-        if (!isDestroyed() && !isFinishing() && webView != null && HOME_PAGE.equals(webView.getUrl())) {
-            webView.evaluateJavascript(NEWS_CHANGED, null);
-        }
+        emitReminderEvent(NEWS_CHANGED);
     }
 
     private void notifyIslandAction() {
         if (isDestroyed() || isFinishing()) return;
-        if (webView != null && HOME_PAGE.equals(webView.getUrl())) {
-            webView.evaluateJavascript(ISLAND_ACTION, null);
-        }
         if (accountWebView != null && accountLinks.isAccountUrl(accountWebView.getUrl())) {
             accountWebView.evaluateJavascript(ISLAND_ACTION, null);
         }
     }
 
     private void emitReminderEvent(String javascript) {
-        if (!isDestroyed() && !isFinishing() && webView != null) {
-            webView.evaluateJavascript(javascript, null);
+        if (!isDestroyed() && !isFinishing() && accountWebView != null && accountLinks.isAccountUrl(accountWebView.getUrl())) {
+            accountWebView.evaluateJavascript(javascript, null);
         }
     }
 
@@ -386,6 +320,7 @@ public final class MainActivity extends Activity {
             reminderSettings().edit().putBoolean("permission_blocked", blocked).apply();
         }
         refreshReminderStatus();
+        notifyIslandAction();
     }
 
     private SharedPreferences reminderSettings() {
@@ -427,49 +362,10 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private WebResourceResponse openLocalAsset(WebResourceRequest request) {
-        Uri url = request.getUrl();
-        String path = url.getPath();
-        if ("GET".equals(request.getMethod()) && "https".equals(url.getScheme())
-                && HOST.equals(url.getAuthority()) && path != null && path.startsWith(ASSET_PATH)) {
-            String name = path.substring(ASSET_PATH.length());
-            int extension = name.lastIndexOf('.');
-            if (extension > 0 && name.matches("(?:fonts/)?[a-zA-Z0-9][a-zA-Z0-9._-]*")) {
-                String type = switch (name.substring(extension + 1)) {
-                    case "html" -> "text/html";
-                    case "css" -> "text/css";
-                    case "js" -> "text/javascript";
-                    case "svg" -> "image/svg+xml";
-                    case "png" -> "image/png";
-                    case "webmanifest" -> "application/manifest+json";
-                    case "woff2" -> "font/woff2";
-                    default -> null;
-                };
-                if (type != null) {
-                    try {
-                        String encoding = "font/woff2".equals(type) ? null : "UTF-8";
-                        Map<String, String> headers = new HashMap<>();
-                        headers.put("X-Content-Type-Options", "nosniff");
-                        if (type.equals("text/html")) headers.put("Content-Security-Policy", LOCAL_CSP);
-                        return new WebResourceResponse(type, encoding, 200, "OK", headers,
-                                getAssets().open(name));
-                    } catch (IOException e) {
-                        // A missing packaged asset never falls back to the network.
-                    }
-                }
-            }
-        }
-        return new WebResourceResponse("text/plain", "UTF-8", 404,
-                "Not Found", Collections.emptyMap(), null);
-    }
-
     private void handleBack() {
-        boolean fromAccount = accountIsVisible();
-        WebView active = fromAccount ? accountWebView : webView;
-        active.evaluateJavascript(BACK_IN_PAGE, handled -> {
-            if ("true".equals(handled) || isFinishing() || isDestroyed() || fromAccount != accountIsVisible()) return;
-            if (fromAccount) showLocalMode();
-            else finish();
+        if (accountWebView == null) { finish(); return; }
+        accountWebView.evaluateJavascript(BACK_IN_PAGE, handled -> {
+            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) moveTaskToBack(true);
         });
     }
 
@@ -483,7 +379,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean(ACCOUNT_WAS_VISIBLE, accountIsVisible());
         backupDocuments.saveInstanceState(outState);
     }
 
@@ -503,32 +398,12 @@ public final class MainActivity extends Activity {
         news.removeListener(newsListener);
         LiveIslandNotifier.setListener(null);
         backupDocuments.close();
-        webView.removeJavascriptInterface("CadernoAndroid");
-        webView.removeJavascriptInterface("CadernoAndroidReminders");
-        webView.removeJavascriptInterface("CadernoAndroidNews");
-        webView.removeJavascriptInterface("CadernoAndroidFiles");
-        webView.removeJavascriptInterface("CadernoAndroidIsland");
-        webView.removeJavascriptInterface("CadernoAndroidAccount");
-        rootLayout.removeView(webView);
-        webView.destroy();
         if (accountWebView != null) {
             accountWebView.removeJavascriptInterface("CadernoAndroidIsland");
             rootLayout.removeView(accountWebView);
             accountWebView.destroy();
         }
         super.onDestroy();
-    }
-
-    private final class AccountBridge {
-        @JavascriptInterface
-        public boolean isAvailable() {
-            return accountLinks.isAvailable();
-        }
-
-        @JavascriptInterface
-        public void openAccount() {
-            runOnUiThread(MainActivity.this::openAccount);
-        }
     }
 
     private final class BackupBridge {

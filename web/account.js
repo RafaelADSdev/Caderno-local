@@ -1,3 +1,6 @@
+window.CadernoAndroidReminders?.replaceReminders('[]');
+window.CadernoAndroidIsland?.clear();
+window.CadernoAndroidIsland?.consumeActions();
 'use strict';
 
 const title = document.querySelector('#account-title');
@@ -111,7 +114,7 @@ const screens = {
     title: 'Sobre seus dados', description: 'Informações sobre esta instalação do Caderno Local.',
     layout: `<div class="access-info">
       <p>A conta usa seu nome e e-mail para identificar seu acesso. A senha é protegida antes de ser armazenada.</p>
-      <p>Os registros criados depois de entrar ficam associados à sua conta no servidor desta instalação. Na edição local para Windows e Android, os registros ficam no aparelho.</p>
+      <p>Os registros criados depois de entrar ficam associados à sua conta no servidor desta instalação.</p>
       <p>O login social, quando configurado, abre a página do provedor escolhido. Use Backup para exportar uma cópia dos seus registros.</p>
       <h3>Google Drive na biblioteca de HQs e PDFs</h3>
       <p>Se você conectar o Google Drive, o Caderno pede acesso somente leitura para listar as pastas que você escolher e abrir os arquivos CBR, CBZ e PDF dentro delas. Os arquivos são baixados direto do Google para o seu aparelho, onde as páginas e as capas são preparadas. O servidor não guarda nem lê o conteúdo deles.</p>
@@ -199,9 +202,6 @@ function display(path) {
 }
 display(route);
 keepNativeAccess(scene);
-const localAccess = document.querySelector('#access-local');
-localAccess.hidden = !nativePlatform;
-if (nativePlatform) localAccess.querySelector('a').href = `/auth/${nativePlatform}/local`;
 
 const config = fetch('/api/settings').then((response) => response.ok ? response.json() : null)
   .then((value) => {

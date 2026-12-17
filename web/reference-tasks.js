@@ -101,8 +101,9 @@ function pinButton(kind, item, pinnedIsland, html, compact = true) {
   const isPinned = pinnedIsland?.kind === kind && pinnedIsland?.id === item.id;
   const id = html(item.id);
   const title = html(item.title);
-  const label = isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha';
-  return `<button type="button" class="${compact ? 'reference-pin-button' : 'button button-secondary reference-pin-button'}" data-action="pin-island" data-kind="${kind}" data-id="${id}" aria-pressed="${isPinned}" aria-label="${label}: ${title}" title="${label}">${referenceModuleIcon('pin')}${compact ? '' : `<span>${isPinned ? 'Fixado' : 'Ilha'}</span>`}</button>`;
+  if (!globalThis.CadernoAndroidIsland) return '';
+  const label = isPinned ? 'Desafixar da barra de status' : 'Fixar na barra de status';
+  return `<button type="button" class="${compact ? 'reference-pin-button' : 'button button-secondary reference-pin-button'}" data-action="pin-island" data-kind="${kind}" data-id="${id}" aria-pressed="${isPinned}" aria-label="${label}: ${title}" title="${label}">${referenceModuleIcon('pin')}${compact ? '' : `<span>${isPinned ? 'Fixado' : 'Fixar'}</span>`}</button>`;
 }
 
 function taskRow(task, today, html, order, pinnedIsland) {

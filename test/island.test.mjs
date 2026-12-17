@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import test from 'node:test';
 import { createCadernoServer } from '../server.mjs';
 import {
+  createDynamicIsland,
   buildAndroidIslandPayload,
   formatIslandClock,
   resolveIslandState,
@@ -124,7 +125,6 @@ test('servidor serve arquivos da Ilha, manifesto PWA e CSP com media-src/manifes
 
   for (const [path, expectedType] of [
     ['/dynamic-island.js', 'text/javascript'],
-    ['/dynamic-island.css', 'text/css'],
     ['/manifest.webmanifest', 'application/manifest+json'],
     ['/apple-touch-icon.png', 'image/png'],
   ]) {
@@ -135,4 +135,46 @@ test('servidor serve arquivos da Ilha, manifesto PWA e CSP com media-src/manifes
     assert.match(csp, /media-src 'self' data: blob:/);
     assert.match(csp, /manifest-src 'self'/);
   }
+});
+
+test('atividade nativa aguarda permissão, retoma, pausa e encerra sem interface web', () => {
+  const calls = [];
+  let notifications = false;
+  let commands = [];
+  const bridge = {
+    getStatus: () => JSON.stringify({ notifications }),
+    requestNotifications: () => calls.push('permission'),
+    sync: data => { calls.push(JSON.parse(data)); return '{"ok":true}'; },
+    clear: () => calls.push('clear'),
+    consumeActions: () => JSON.stringify(commands.splice(0)),
+  };
+  const workout = { active: true, running: true, startedAt: 10000, accumulatedSeconds: 2 };
+  const controller = createDynamicIsland(bridge, { 'workout-toggle': () => { workout.running = false; } });
+  controller.update({ workout, fromGesture: true, now: 15123 });
+  assert.deepEqual(calls, ['permission']);
+  notifications = true;
+  controller.resume();
+  assert.equal(calls.at(-1).whenMillis, 8000);
+  controller.update({ workout, now: 16456 });
+  assert.equal(calls.length, 2);
+  commands.push('workout-toggle');
+  controller.resume();
+  assert.equal(calls.at(-1).timerMode, 'none');
+  controller.update({ workout, islandMode: 'off' });
+  assert.equal(calls.at(-1), 'clear');
+});
+
+test('nenhuma plataforma oferece entrada sem sessão', async t => {
+  const { port, origin } = await localOrigin();
+  const app = createCadernoServer({ origin });
+  app.listen(port, '127.0.0.1');
+  await once(app, 'listening');
+  t.after(() => new Promise(resolve => app.close(resolve)));
+  for (const platform of ['android', 'windows', 'web']) {
+    const login = await fetch(origin + '/login?platform=' + platform);
+    assert.doesNotMatch(await login.text(), /access-local|modo offline/);
+  }
+  const response = await fetch(origin + '/inicio', { redirect: 'manual' });
+  assert.equal(response.headers.get('location'), '/login');
+  for (const path of ['/api/state', '/api/account']) assert.equal((await fetch(origin + path)).status, 401);
 });

@@ -46,7 +46,7 @@ const files = new Map([
   ['/library.css', 'text/css'],
   ['/vendor/unrar.js', 'text/javascript'], ['/vendor/unrar.wasm', 'application/wasm'],
   ['/vendor/pdf.js', 'text/javascript'], ['/vendor/pdf.worker.js', 'text/javascript'],
-  ['/dynamic-island.js', 'text/javascript'], ['/dynamic-island.css', 'text/css'],
+  ['/dynamic-island.js', 'text/javascript'],
   ['/manifest.webmanifest', 'application/manifest+json'], ['/apple-touch-icon.png', 'image/png'],
   ['/icon.svg', 'image/svg+xml'], ['/geist-latin.woff2', 'font/woff2'],
 ]);

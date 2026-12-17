@@ -1,5 +1,5 @@
 import {
-  backupLimit, dateKey, exportBackup, loadState, money as formatMoney, monthSummary,
+  backupLimit, dateKey, exportBackup, money as formatMoney, monthSummary,
   newState, normalizeStudyPlan, normalizeTrainingWorkout, parseBackup, parseCents, parseDay, recentDays, saveState, storageKey,
 } from './model.js';
 import { captureTask, collections, homeWeekdays, isHabitScheduled, moduleGroups, moduleLabels, occurrence, priorities, reminderDueTime, reminderOccurs, sleepDuration, sleepMinutes, taskStatusLabel, taskStatuses } from './modules.js';
@@ -99,20 +99,43 @@ let revision = 0;
 let writing = false;
 let refreshingAccount = false;
 let state = newState();
-if (accountMode) {
-  try {
-    const [profile, initial] = await Promise.all([fetch('/api/account'), fetch('/api/state')]);
-    if (profile.status === 401 || initial.status === 401) window.location.replace(loginPage);
-    if (!profile.ok || !initial.ok) throw new Error('Conta indisponível');
-    const [accountData, saved] = await Promise.all([profile.json(), initial.json()]);
-    account = accountData;
-    ({ state, revision } = saved);
-  } catch {
-    storageError = true;
-  }
-} else {
-  try { state = loadState(window.localStorage); } catch { storageError = true; }
+let locked = false;
+function requireLogin() {
+  if (locked) return;
+  locked = true;
+  syncAndroidReminders([]);
+  window.CadernoAndroidIsland?.clear();
+  window.CadernoAndroidIsland?.consumeActions();
+  document.body.replaceChildren();
+  window.location.replace(loginPage);
 }
+
+async function accountRequest(...args) {
+  const response = await fetch(...args);
+  if (response.status === 401) {
+    requireLogin();
+    throw new Error('Sessão encerrada');
+  }
+  return response;
+}
+
+try {
+  if (!accountMode) throw new Error('Entre na conta para continuar');
+  const [profile, initial] = await Promise.all([accountRequest('/api/account'), accountRequest('/api/state')]);
+  if (!profile.ok || !initial.ok) throw new Error('Conta indisponível');
+  const [accountData, saved] = await Promise.all([profile.json(), initial.json()]);
+  if (!accountData?.id || !saved?.state) throw new Error('Sessão inválida');
+  account = accountData;
+  ({ state, revision } = saved);
+} catch (error) {
+  requireLogin();
+  throw error;
+}
+window.addEventListener('pageshow', event => {
+  if (event.persisted) window.location.reload();
+});
+window.addEventListener('pagehide', () => { document.body.hidden = true; });
+
 const preference = (key) => account ? `caderno-local:${account.id}:${key}` : `caderno-local:${key}`;
 const enhancedWorkspace = !accountMode || Boolean(account);
 const localWelcomeKey = 'caderno-local:apresentacao-concluida';
@@ -135,7 +158,7 @@ try {
   if (Number.isSafeInteger(dailyMinutes) && dailyMinutes >= 1 && dailyMinutes <= 1440) focusDailyGoal = dailyMinutes;
 } catch {}
 let firstLocalWelcome = false;
-let accountPreferences = { shift: 0, climate: 'dark', font: 0, nav: 'floating', currency: 'BRL', islandMode: 'always', islandAudio: 'silent' };
+let accountPreferences = { shift: 0, climate: 'dark', font: 0, nav: 'floating', currency: 'BRL', islandMode: 'always' };
 try {
   const savedColor = localStorage.getItem(preference('cor'));
   const saved = Number(savedColor ?? (accountMode ? 65 : 245));
@@ -154,7 +177,6 @@ try {
       nav: preferences.nav === 'fixed' ? 'fixed' : 'floating',
       currency: Object.hasOwn(currencies, preferences.currency) ? preferences.currency : 'BRL',
       islandMode: ['always', 'active', 'off'].includes(preferences.islandMode) ? preferences.islandMode : 'always',
-      islandAudio: ['silent', 'ambient', 'off'].includes(preferences.islandAudio) ? preferences.islandAudio : 'silent',
     };
     applyAccountAppearance();
   }
@@ -227,7 +249,6 @@ function setAppearancePreference(key, value) {
     climate: Object.hasOwn(climates, value), font: Object.hasOwn(fonts, value),
     nav: ['floating', 'fixed'].includes(value), currency: Object.hasOwn(currencies, value),
     islandMode: ['always', 'active', 'off'].includes(value),
-    islandAudio: ['silent', 'ambient', 'off'].includes(value),
   };
   if (!valid[key]) return;
   const next = { ...accountPreferences, [key]: key === 'font' ? Number(value) : value };
@@ -306,12 +327,7 @@ async function refreshAccount({ manual = false } = {}) {
   const before = revision;
   refreshingAccount = true;
   try {
-    const response = await fetch(`/api/state?after=${before}`, { signal: AbortSignal.timeout?.(10000) });
-    if (response.status === 401) {
-      // Keep any unsaved form open until the user leaves it.
-      if (canRefreshAccount()) window.location.replace(loginPage);
-      return;
-    }
+    const response = await accountRequest(`/api/state?after=${before}`, { signal: AbortSignal.timeout?.(10000) });
     if (!response.ok) throw new Error('Sincronização indisponível');
     if (response.status !== 204) {
       const saved = await response.json();
@@ -350,13 +366,13 @@ async function persist(next, message, { restore = false, completeWelcome = false
   writing = true;
   try {
     if (accountMode) {
-      const write = () => fetch('/api/state', {
+      const write = () => accountRequest('/api/state', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state: next, revision, ...(completeWelcome ? { completeWelcome: true } : {}) }),
       });
       let response = await write();
       if (response.status === 409 && retryOnConflict) {
-        const latest = await fetch('/api/state');
+        const latest = await accountRequest('/api/state');
         if (latest.ok) {
           ({ state, revision } = await latest.json());
           next = retryOnConflict(state);
@@ -429,8 +445,8 @@ function taskList(rows, readOnly = false) {
     const marker = [task.due ? dateLabel(task.due) : 'Sem prazo', task.time, task.priority !== 'Normal' ? task.priority : '', task.tag && '#' + task.tag].filter(Boolean).map(html).join(' · ');
     const overdue = !task.done && task.due && task.due < dateKey();
     const isPinned = pinnedIsland?.kind === 'task' && pinnedIsland?.id === task.id;
-    const pinBtn = enhancedWorkspace && !task.done
-      ? `<button type="button" class="reference-pin-button" data-action="pin-island" data-kind="task" data-id="${task.id}" aria-pressed="${isPinned}" aria-label="${isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha'}: ${html(task.title)}" title="${isPinned ? 'Desafixar da Ilha' : 'Fixar na Ilha'}">${referenceModuleIcon('pin')}</button>`
+    const pinBtn = window.CadernoAndroidIsland && enhancedWorkspace && !task.done
+      ? `<button type="button" class="reference-pin-button" data-action="pin-island" data-kind="task" data-id="${task.id}" aria-pressed="${isPinned}" aria-label="${isPinned ? 'Desafixar da barra de status' : 'Fixar na barra de status'}: ${html(task.title)}" title="${isPinned ? 'Desafixar da barra de status' : 'Fixar na barra de status'}">${referenceModuleIcon('pin')}</button>`
       : '';
     return `<li class="record ${task.done ? 'record-completed' : ''}">
       <label class="check-control"><input type="checkbox" data-action="check-task" data-id="${task.id}" ${task.done ? 'checked' : ''} aria-label="${task.done ? 'Reabrir' : 'Concluir'} ${html(task.title)}"></label>
@@ -698,7 +714,7 @@ async function finishWelcome(draft, preferences) {
     if (!await persist(next, 'Pronto. Seus registros foram salvos.', { completeWelcome: firstWelcome })) return;
   } else if (firstWelcome) {
     try {
-      const response = await fetch('/api/welcome/complete', {
+      const response = await accountRequest('/api/welcome/complete', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       });
       if (!response.ok) throw new Error('Boas-vindas indisponíveis');
@@ -966,7 +982,7 @@ function islandHydrationSummary(today) {
 }
 
 function syncIsland(fromGesture = false) {
-  if (!islandController || view === 'welcome') return;
+  if (locked || !islandController || view === 'welcome') return;
   const today = dateKey();
   islandController.update({
     focus: {
@@ -983,7 +999,6 @@ function syncIsland(fromGesture = false) {
     hydration: islandHydrationSummary(today),
     today,
     islandMode: accountPreferences.islandMode,
-    islandAudio: accountPreferences.islandAudio,
     fromGesture,
   });
 }
@@ -1689,7 +1704,6 @@ async function toggleTask(id, button) {
   }
   if (button.checked && pinnedIsland?.kind === 'task' && pinnedIsland?.id === id) {
     savePinnedIsland(null);
-    islandController?.flashCelebration('Concluído');
   }
   render();
   content.querySelector(`[data-action="check-task"][data-id="${id}"]`)?.focus();
@@ -1703,7 +1717,6 @@ async function moveTask(id, status, restoreFocus = false) {
   if (!await persist({ ...state, tasks: rows }, 'Etapa atualizada.')) return;
   if (done && pinnedIsland?.kind === 'task' && pinnedIsland?.id === id) {
     savePinnedIsland(null);
-    islandController?.flashCelebration('Concluído');
   }
   if (phoneLayout.matches && (view === 'board' || view === 'tasks' && taskOptions.display === 'board')) {
     if (done) taskOptions.completed = true;
@@ -1729,7 +1742,6 @@ async function toggleHabit(id) {
   if (!await persist({ ...state, habits: rows }, checked ? 'Registro de hoje removido.' : 'Hábito marcado para hoje.')) return;
   if (!checked && pinnedIsland?.kind === 'habit' && pinnedIsland?.id === id) {
     savePinnedIsland(null);
-    islandController?.flashCelebration('Concluído');
   }
   render();
   content.querySelector(`[data-action="check-habit"][data-id="${id}"]`)?.focus();
@@ -1769,7 +1781,6 @@ async function saveCompletedFocus() {
     ? current : { ...current, work: [session, ...current.work] };
   if (await persist(append(state), 'Sessão de foco concluída.', { retryOnConflict: append })) {
     completedFocus = undefined;
-    islandController?.flashCelebration('Foco salvo');
   }
   render();
 }
@@ -1778,7 +1789,6 @@ async function recordWaterCup() {
   const water = { id: 'water-' + crypto.randomUUID(), title: 'Água', category: 'Hidratação', date: dateKey(), time: '', measure: `${waterSettings.serving} ml`, details: '' };
   const append = (current) => ({ ...current, health: [water, ...current.health.filter((item) => item.id !== water.id)] });
   if (await persist(append(state), 'Copo de água registrado.', { retryOnConflict: append })) {
-    islandController?.flashCelebration(`+${waterSettings.serving} ml`);
     render();
   }
 }
@@ -1835,7 +1845,6 @@ function startWorkoutSession(category = 'Musculação', fromGesture = true) {
     active: true, running: true, category: category || 'Musculação',
     startedAt: Date.now(), accumulatedSeconds: 0,
   });
-  islandController?.flashCelebration('Treino iniciado');
   render();
   syncIsland(fromGesture);
 }
@@ -1891,7 +1900,6 @@ async function completePinnedOnIsland() {
     const rows = state.tasks.map((row) => row.id === current.id ? { ...row, done: true, status: 'Concluída', completedDate: today } : row);
     if (await persist({ ...state, tasks: rows }, 'Tarefa concluída.')) {
       savePinnedIsland(null);
-      islandController?.flashCelebration('Concluído');
       render();
     }
     return;
@@ -1904,7 +1912,6 @@ function pinNextActivity() {
   const openTask = state.tasks.find((task) => !task.done);
   if (openTask) {
     savePinnedIsland({ kind: 'task', id: openTask.id });
-    islandController?.flashCelebration('Fixado na Ilha');
     render();
     syncIsland(true);
     return;
@@ -1912,7 +1919,6 @@ function pinNextActivity() {
   const openHabit = state.habits.find((habit) => !habit.group && isHabitScheduled(habit, today) && !habit.checks.includes(today));
   if (openHabit) {
     savePinnedIsland({ kind: 'habit', id: openHabit.id });
-    islandController?.flashCelebration('Fixado na Ilha');
     render();
     syncIsland(true);
     return;
@@ -1926,7 +1932,6 @@ async function completeReminderById(reminderId) {
   if (!target || target.status === 'Feito') return;
   const rows = state.reminders.map((item) => item.id === reminderId ? { ...item, status: 'Feito' } : item);
   if (await persist({ ...state, reminders: rows }, 'Lembrete concluído.')) {
-    islandController?.flashCelebration('Lembrete feito');
     render();
   }
 }
@@ -2179,7 +2184,6 @@ document.addEventListener('click', async (event) => {
     if (!['task', 'habit'].includes(kind) || !id) return;
     const removing = pinnedIsland?.kind === kind && pinnedIsland?.id === id;
     savePinnedIsland(removing ? null : { kind, id });
-    if (!removing) islandController?.flashCelebration('Fixado na Ilha');
     render();
     syncIsland(!removing);
     return;
@@ -2244,9 +2248,9 @@ document.addEventListener('click', async (event) => {
     if (writing) return notify('Aguarde o salvamento antes de sair.', true);
     button.disabled = true;
     try {
-      const response = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const response = await accountRequest('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (!response.ok) throw new Error('sessão');
-      window.location.replace(loginPage);
+      requireLogin();
     } catch {
       button.disabled = false;
       notify('Não foi possível encerrar a sessão. Tente de novo.', true);
@@ -2530,51 +2534,28 @@ if (newsBridge) {
   setInterval(() => { if (!document.hidden) refreshNewsFeed(false, true); }, 5 * 60 * 1000);
   refreshNewsFeed();
 }
-if (referenceNav?.islandSlot) {
-  islandController = createDynamicIsland(referenceNav.islandSlot, {
-    onFocusToggle: () => toggleFocusSession(true),
-    onFocusComplete: () => { void completeFocusSessionNow(); },
-    onFocusReset: () => resetFocusSession(),
-    onFocusOpen: () => { focusMinimized = false; navigate('focus'); },
-    onFocusCancel: () => resetFocusSession(),
-    onWorkoutToggle: () => toggleWorkoutSession(true),
-    onWorkoutFinish: () => finishWorkoutSession(),
-    onWorkoutCancel: () => cancelWorkoutSession(),
-    onCompletePinned: () => { void completePinnedOnIsland(); },
-    onUnpin: () => { savePinnedIsland(null); render(); },
-    onFocusPinned: () => {
-      const current = resolvedPinnedItem(dateKey());
-      if (!current) return;
-      focusTarget = `${current.kind}:${current.id}`;
-      focusMinutes = 25;
-      focusSeconds = 25 * 60;
-      focusDeadline = Date.now() + focusSeconds * 1000;
-      focusMinimized = true;
-      focusPanelOpen = true;
-      islandController?.flashCelebration('Foco 25m');
-      render();
-      syncIsland(true);
-    },
-    onCompleteReminder: (reminderId) => { void completeReminderById(reminderId); },
-    onOpenReminders: () => navigate('reminders'),
-    onRecordWater: () => { void recordWaterCup(); },
-    onStartFocusQuick: (minutes = 25) => {
-      focusMinutes = minutes;
-      focusSeconds = minutes * 60;
-      focusDeadline = Date.now() + focusSeconds * 1000;
-      focusMinimized = true;
-      focusPanelOpen = true;
-      islandController?.flashCelebration(`Foco ${minutes}m`);
-      render();
-      syncIsland(true);
-    },
-    onStartWorkoutQuick: () => startWorkoutSession('Musculação', true),
-    onOpenTraining: () => navigate('training'),
-    onPinNextQuick: () => pinNextActivity(),
-    onAudioModeChange: (mode) => setAppearancePreference('islandAudio', mode),
+if (window.CadernoAndroidIsland) {
+  islandController = createDynamicIsland(window.CadernoAndroidIsland, {
+    'focus-toggle': () => toggleFocusSession(false),
+    'focus-complete': completeFocusSessionNow,
+    'focus-reset': resetFocusSession,
+    'workout-toggle': () => toggleWorkoutSession(false),
+    'finish-workout': finishWorkoutSession,
+    'complete-pinned': completePinnedOnIsland,
+    'record-water': recordWaterCup,
+  });
+  document.addEventListener('caderno-island-action', async () => {
+    if (locked) return;
+    try {
+      const response = await accountRequest('/api/account', { signal: AbortSignal.timeout?.(10000) });
+      if (!response.ok || locked) return;
+      if ((await response.json()).id !== account.id) return requireLogin();
+      islandController.resume();
+    } catch { /* Retry pending actions on the next resume. */ }
   });
 }
 render();
+islandController?.resume();
 if (libraryReturn) notify(...libraryReturn);
 if (fileBridge) {
   document.addEventListener('caderno-file-selected', receiveLocalAttachment);
@@ -2583,7 +2564,15 @@ if (fileBridge) {
 if (!storageError) syncAndroidReminders(state.reminders);
 bindAndroidReminderControls(content, { openReminders: () => navigate('reminders') });
 if (account) {
-  const updateAccount = () => { void refreshAccount(); };
+  const updateAccount = async () => {
+    if (locked || document.hidden) return;
+    if (canRefreshAccount()) return refreshAccount();
+    // Editing may suspend state updates, but must never suspend session checks.
+    try {
+      const response = await accountRequest('/api/account', { signal: AbortSignal.timeout?.(10000) });
+      if (response.ok && (await response.json()).id !== account.id) requireLogin();
+    } catch { /* Only a rejected session signs the user out. */ }
+  };
   window.addEventListener('focus', updateAccount);
   window.addEventListener('online', updateAccount);
   document.addEventListener('visibilitychange', updateAccount);
@@ -2607,9 +2596,6 @@ setInterval(async () => {
     for (const clock of content.querySelectorAll('[data-workout-clock]')) {
       clock.textContent = formatIslandClock(workoutElapsedSeconds(workoutSession, now));
     }
-  }
-  if (focusDeadline || workoutSession?.running) {
-    islandController?.tick(now);
   }
   if (!focusDeadline) return;
   const label = content.querySelector('#focus-clock');

@@ -1,10 +1,6 @@
-const { app, BrowserWindow, dialog, protocol, session, shell } = require('electron');
-const { readFile, writeFile } = require('node:fs/promises');
+const { app, BrowserWindow, dialog, session, shell } = require('electron');
 const path = require('node:path');
 
-const scheme = 'caderno';
-const host = 'app';
-const entry = `${scheme}://${host}/index.html`;
 const accountOrigin = 'https://caderno.srv1113578.stayx.cloud';
 const accountLogin = '/login?platform=windows';
 const accountFinish = '/auth/windows/finish';
@@ -24,45 +20,10 @@ function allowedAccountRequest(url) {
 }
 const returnLink = /^cadernolocal:\/\/auth\/complete\?grant=([A-Za-z0-9_-]{43})$/;
 const driveReturnLink = /^cadernolocal:\/\/drive\/complete\?grant=([A-Za-z0-9_-]{43})$/;
-const contentTypes = new Map([
-  ['.html', 'text/html; charset=utf-8'],
-  ['.js', 'text/javascript; charset=utf-8'],
-  ['.css', 'text/css; charset=utf-8'],
-  ['.svg', 'image/svg+xml'],
-  ['.png', 'image/png'],
-  ['.webmanifest', 'application/manifest+json'],
-  ['.woff2', 'font/woff2'],
-]);
-
-protocol.registerSchemesAsPrivileged([
-  { scheme, privileges: { standard: true, secure: true } },
-]);
-
-async function serveAsset(request) {
-  const url = new URL(request.url);
-  const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-  const contentType = contentTypes.get(path.extname(name));
-  const isAssetPath = /^(?:[\w-]+\.[\w]+|fonts\/[\w-]+\.woff2)$/.test(name);
-  if (request.method !== 'GET' || url.host !== host || !isAssetPath || !contentType) {
-    return new Response(null, { status: 404 });
-  }
-
-  try {
-    const content = await readFile(path.join(__dirname, '..', 'web', name));
-    return new Response(content, {
-      headers: { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' },
-    });
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.error('Falha ao abrir arquivo do aplicativo.', error);
-    return new Response(null, { status: error.code === 'ENOENT' ? 404 : 500 });
-  }
-}
-
 let activeWindow;
 let accountWindow;
 let accountSession;
 let switchingToAccount;
-let switchingToLocal;
 let completingLogin;
 
 function createWindow(webPreferences) {
@@ -103,44 +64,6 @@ function showWindow(window) {
   if (previous && previous !== window) previous.destroy();
 }
 
-function modeFile() {
-  return path.join(app.getPath('userData'), 'workspace-mode');
-}
-
-async function rememberMode(mode) {
-  try { await writeFile(modeFile(), mode); } catch { /* A new launch can still open the local workspace. */ }
-}
-
-async function loadLocal({ cancelLogin = false } = {}) {
-  if (activeWindow && activeWindow !== accountWindow) return;
-  if (cancelLogin) {
-    try { await accountSession.cookies.remove(accountOrigin + accountFinish, 'caderno_windows'); } catch { /* The local caderno is still available. */ }
-  }
-  const window = createWindow({ preload: path.join(__dirname, 'preload.cjs') });
-  window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
-  window.webContents.on('will-redirect', (event) => event.preventDefault());
-  window.webContents.ipc.handle('caderno:open-online-account', async ({ senderFrame }) => {
-    if (!senderFrame || senderFrame !== window.webContents.mainFrame || senderFrame.url !== entry) return false;
-    return openAccount();
-  });
-  try {
-    await window.loadURL(entry);
-    showWindow(window);
-    await rememberMode('local');
-  } catch {
-    if (!window.isDestroyed()) window.destroy();
-    if (!activeWindow) {
-      dialog.showErrorBox('Caderno Local', 'Não foi possível abrir o caderno local.');
-      app.exit(1);
-    }
-  }
-}
-
-function openLocal(options) {
-  switchingToLocal ??= loadLocal(options).finally(() => { switchingToLocal = undefined; });
-  return switchingToLocal;
-}
-
 async function openGoogleInBrowser(window, address) {
   try {
     await shell.openExternal(address.href);
@@ -162,8 +85,6 @@ function handleAccountNavigation(window, event) {
   if (address.hash) return;
   if (browserStarts.has(address.pathname) && browserQuery.test(address.search)) {
     void openGoogleInBrowser(window, address);
-  } else if (address.pathname === '/auth/windows/local' && !address.search) {
-    void openLocal({ cancelLogin: true });
   }
 }
 
@@ -179,7 +100,6 @@ async function loadAccount(route) {
   try {
     await window.loadURL(accountOrigin + route);
     showWindow(window);
-    await rememberMode('account');
     return true;
   } catch {
     if (!window.isDestroyed() && activeWindow !== window) window.destroy();
@@ -189,7 +109,6 @@ async function loadAccount(route) {
 
 function openAccount(route) {
   async function showAccount() {
-    await switchingToLocal;
     try {
       const page = route ?? (await hasAccountCookie('caderno_session') ? '/inicio' : accountLogin);
       return await loadAccount(page);
@@ -210,12 +129,10 @@ async function completeAccount(argv) {
   if (!link || completingLogin) return false;
   completingLogin = true;
   try {
-    await switchingToLocal;
     if (!await hasAccountCookie('caderno_windows', accountFinish)) return false;
     await switchingToAccount;
     const signedIn = await openAccount(accountFinish + '?grant=' + link[1]);
     if (!signedIn && accountWindow === activeWindow && activeWindow) {
-      await openLocal();
       if (activeWindow) await dialog.showMessageBox(activeWindow, {
         type: 'error', title: 'Caderno Local', message: 'Não foi possível concluir o acesso. Entre na sua conta novamente quando a conexão voltar.',
       });
@@ -233,7 +150,6 @@ async function completeDrive(argv) {
   const link = argv.map((argument) => driveReturnLink.exec(argument)).find(Boolean);
   if (!link) return false;
   try {
-    await switchingToLocal;
     if (!await hasAccountCookie('caderno_session')) return false;
     await switchingToAccount;
     return await openAccount('/drive/finish?grant=' + link[1]);
@@ -245,17 +161,15 @@ async function completeDrive(argv) {
 async function startWorkspace() {
   if (await completeAccount(process.argv)) return;
   if (await completeDrive(process.argv)) return;
-  try {
-    const mode = await readFile(modeFile(), 'utf8');
-    if (mode === 'account' && await hasAccountCookie('caderno_session') && await openAccount('/inicio')) return;
-  } catch { /* A missing mode file is normal on the first launch. */ }
-  await openLocal();
+  if (!await openAccount()) {
+    dialog.showErrorBox('Caderno Local', 'Não foi possível acessar a conta. Confira a conexão e abra o aplicativo novamente.');
+    app.quit();
+  }
 }
 
 if (app.requestSingleInstanceLock()) {
   app.setAppUserModelId('br.app.cadernolocal');
   const start = app.whenReady().then(() => {
-    protocol.handle(scheme, serveAsset);
     accountSession = session.fromPartition('persist:caderno-account');
     for (const workspaceSession of [session.defaultSession, accountSession]) {
       workspaceSession.setPermissionCheckHandler(() => false);
