@@ -49,6 +49,7 @@
             android:name=".NewsRefreshService"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".QuickCapture" android:exported="false" />
         <receiver
             android:name=".LiveIslandActionReceiver"
             android:exported="false" />

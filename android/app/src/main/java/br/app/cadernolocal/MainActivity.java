@@ -57,6 +57,9 @@ public final class MainActivity extends Activity {
             """;
 
     private WebView accountWebView;
+    private String shortcutAccount = "";
+    private boolean stopped;
+    private boolean askedForShortcuts;
     private FrameLayout rootLayout;
     private final AndroidAccountLinks accountLinks = new AndroidAccountLinks(BuildConfig.CADERNO_ACCOUNT_ORIGIN);
     private BackupDocuments backupDocuments;
@@ -193,6 +196,8 @@ public final class MainActivity extends Activity {
                 if ("/inicio".equals(Uri.parse(url).getPath())) {
                     notifyIslandAction();
                 } else {
+                    shortcutAccount = "";
+                    QuickCapture.hide(MainActivity.this);
                     LiveIslandNotifier.cancel(MainActivity.this);
                     LiveIslandNotifier.consumeActions(MainActivity.this);
                 }
@@ -229,6 +234,22 @@ public final class MainActivity extends Activity {
         if (accountWebView == null) createAccountWebView();
         accountWebView.loadUrl(finish);
         return true;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        stopped = false;
+        QuickCapture.hide(this);
+    }
+
+    @Override
+    protected void onStop() {
+        stopped = true;
+        if (!isFinishing() && !isChangingConfigurations() && !shortcutAccount.isEmpty()) {
+            QuickCapture.show(this, shortcutAccount);
+        }
+        super.onStop();
     }
 
     @Override
@@ -512,6 +533,24 @@ public final class MainActivity extends Activity {
     }
 
     private final class IslandBridge {
+        @JavascriptInterface
+        public void setShortcuts(String account) {
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || account == null || account.equals(shortcutAccount)) return;
+                shortcutAccount = account;
+                if (account.isEmpty()) {
+                    QuickCapture.hide(MainActivity.this);
+                } else if (stopped) {
+                    QuickCapture.show(MainActivity.this, account);
+                } else if (!askedForShortcuts && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        && !reminderSettings().getBoolean("permission_blocked", false)) {
+                    askedForShortcuts = true;
+                    requestIslandNotifications();
+                }
+            });
+        }
+
         @JavascriptInterface
         public String getStatus() {
             return LiveIslandNotifier.getStatus(getApplicationContext());

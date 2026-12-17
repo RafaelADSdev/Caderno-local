@@ -241,6 +241,8 @@ export function createDynamicIsland(bridge, actions) {
     current = input;
     const resolved = resolveIslandState(input);
     const payload = buildAndroidIslandPayload(resolved, { expandFirst: !!input.fromGesture });
+    const shortcuts = !payload.active && input.islandMode === 'always' && input.accountId;
+    bridge.setShortcuts?.(shortcuts || '');
     if (!payload.active || input.islandMode === 'off') {
       if (last !== 'idle') bridge.clear();
       last = 'idle';

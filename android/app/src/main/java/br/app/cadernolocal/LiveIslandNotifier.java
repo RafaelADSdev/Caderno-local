@@ -252,7 +252,7 @@ final class LiveIslandNotifier {
         }
     }
 
-    private static String buildXiaomiFocusParam(
+    static String buildXiaomiFocusParam(
             String kind, String title, String subtitle, String chip,
             String timerMode, long whenMillis, boolean hasLiveTimer, boolean expandFirst) {
         try {

@@ -201,3 +201,46 @@ test('nenhuma plataforma oferece entrada sem sessão', async t => {
   assert.equal(response.headers.get('location'), '/login');
   for (const path of ['/api/state', '/api/account']) assert.equal((await fetch(origin + path)).status, 401);
 });
+
+test('atalhos de segundo plano respeitam preferência, treino e conta', () => {
+  const owners = [];
+  const controller = createDynamicIsland({
+    setShortcuts: value => owners.push(value), clear() {},
+    getStatus: () => '{"notifications":true}', sync: () => '{"ok":true}',
+  }, {});
+  const input = { accountId: 'abc', islandMode: 'always' };
+  controller.update(input);
+  controller.update({ ...input, workout: { active: true, running: true, startedAt: Date.now() } });
+  controller.update(input);
+  controller.update({ ...input, islandMode: 'active' });
+  controller.update({ ...input, islandMode: 'off' });
+  assert.deepEqual(owners, ['abc', '', 'abc', '', '']);
+});
+
+test('captura rápida preserva registros e rejeita outra conta e sessão encerrada', async t => {
+  const { port, origin } = await localOrigin();
+  const app = createCadernoServer({ origin });
+  app.listen(port, '127.0.0.1');
+  await once(app, 'listening');
+  t.after(() => new Promise(resolve => app.close(resolve)));
+  const headers = { Origin: origin, 'Content-Type': 'application/json' };
+  const post = (path, body) => fetch(origin + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const get = path => fetch(origin + path, { headers }).then(response => response.json());
+  const password = 'senha-de-teste-quick';
+  const created = await post('/api/register', { name: 'Conta teste', email: 'ilha@example.com', password, confirmation: password, accepted: true });
+  headers.Cookie = created.headers.get('set-cookie').split(';')[0];
+  const { id: account } = await get('/api/account');
+  const note = { account, kind: 'note', text: 'Salve\nSegunda linha', date: '2026-12-17' };
+  const save = body => post('/api/quick-capture', body).then(r => r.status);
+  assert.equal(await save({ ...note, account: 'outra' }), 401);
+  assert.equal(await save({ ...note, text: ' ' }), 422);
+  assert.deepEqual(await Promise.all([save(note), save({ ...note, kind: 'task', text: 'Comprar café amanhã 10h' })]), [201, 201]);
+  const { state, revision } = await get('/api/state');
+  assert.equal(revision, 2);
+  assert.equal(state.notes[0].body, note.text);
+  assert.equal(state.notes[0].title, 'Salve');
+  assert.equal(state.tasks[0].due, '2026-12-18');
+  assert.equal(state.tasks[0].time, '10:00');
+  await post('/api/logout', {});
+  assert.equal(await save(note), 401);
+});

@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.1/Caderno-Local-1.8.1-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.1/Caderno-Local-1.8.1-Android.apk"><strong>Baixar para Android</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.2/Caderno-Local-1.8.2-Android.apk"><strong>Baixar para Android</strong></a> ·
   <a href="https://caderno.srv1113578.stayx.cloud/login"><strong>Abrir no navegador</strong></a>
 </p>
 
@@ -80,7 +80,7 @@ O tempo é contado só com a página na tela e pausa depois de 3 minutos sem int
 
 Abra o aplicativo com internet e entre na sua conta. Para usar registros antigos do modo local, exporte um JSON antes de atualizar e restaure em **Backup**. A restauração substitui os registros da conta. Exporte uma cópia deles primeiro.
 
-No Android, inicie um foco, treino ou fixe uma tarefa e permita notificações. O sistema decide se mostra a atividade na ilha ou na área de notificações.
+No Android, minimize o app para escrever uma nota rápida ou tarefa pela notificação. É preciso estar conectado. Em **Configurações → Navegação**, escolha se quer esses atalhos ou apenas atividades ao vivo. Para acompanhar uma atividade, inicie um foco, treino ou fixe uma tarefa e permita notificações. O sistema decide se mostra a atividade na ilha ou na área de notificações.
 
 O Android também exibe manchetes atualizadas pela internet. A última lista carregada fica disponível para consulta offline.
 

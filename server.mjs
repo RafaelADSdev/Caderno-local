@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { backupLimit, loadState, saveState } from './web/model.js';
+import { captureTask } from './web/modules.js';
 import { createLibrary, googleSettings } from './library-server.mjs';
 
 const folder = dirname(fileURLToPath(import.meta.url));
@@ -517,6 +518,28 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
       return json(res, 200, { revision: input.revision + 1 });
     }
     if (req.method !== 'POST') return json(res, 404, { error: 'Página não encontrada.' });
+    if (path === '/api/quick-capture') {
+      // Re-read after the request body arrives so concurrent changes are preserved.
+      const current = sessionHash && bySession.get(sessionHash, now());
+      if (!current || current.id !== input.account) return json(res, 401, { error: 'Entre novamente.' });
+      const body = typeof input.text === 'string' ? input.text.trim() : '';
+      const date = input.date;
+      if (!body || body.length > 1500 || !['note', 'task'].includes(input.kind)
+          || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date)) return json(res, 422, { error: 'Registro inválido.' });
+      const next = storageDecode(current.data);
+      const id = randomUUID();
+      if (input.kind === 'note') {
+        next.notes.unshift({ id, title: body.split(/\r?\n/, 1)[0].slice(0, 160), body, updated: date });
+      } else {
+        const task = captureTask(body, new Date(date + 'T12:00:00'));
+        if (!task.title || task.title.length > 160) return json(res, 422, { error: 'Título inválido.' });
+        next.tasks.unshift({ id, ...task, done: false, status: 'Fila', created: date, completedDate: '', project: '', folder: '' });
+      }
+      let payload;
+      try { payload = cleanState(next); } catch { return json(res, 422, { error: 'Registro inválido.' }); }
+      if (!editData.run(payload, null, current.id, current.revision).changes) return json(res, 409, { error: 'Tente novamente.' });
+      return json(res, 201, { id });
+    }
     if (path === '/api/welcome/complete') {
       if (!row) return json(res, 401, { error: 'Sua sessão terminou.' });
       completeWelcome.run(row.id, sessionHash);

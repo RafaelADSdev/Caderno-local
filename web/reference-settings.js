@@ -55,8 +55,8 @@ function appearance({ preferences, climates, fonts, html }) {
 function navigation({ preferences, html, hiddenQuickActions }) {
   const shortcuts = quickCreateActions.map(([id, label, icon = id]) => `<label class="reference-settings-quick-option">${referenceModuleIcon(icon)}<span>${html(label)}</span><input type="checkbox" data-action="toggle-quick-create" value="${id}"${hiddenQuickActions.has(id) ? '' : ' checked'}></label>`).join('');
   return panel('Barra de navegação', 'Escolha onde aparecem os atalhos do Caderno.', preferencesField('Posição', 'nav', preferences.nav, [['floating', 'Barra flutuante'], ['fixed', 'Menu lateral']], html))
-    + (globalThis.CadernoAndroidIsland ? panel('Atividades ao vivo', 'Ao iniciar um foco, treino ou fixar uma atividade, o Android mostra uma notificação. A exibição na ilha depende do modelo e das permissões do sistema.',
-      preferencesField('Barra de status', 'islandMode', preferences.islandMode === 'off' ? 'off' : 'active', [['active', 'Ativada'], ['off', 'Desativada']], html)) : '')
+    + (globalThis.CadernoAndroidIsland ? panel('Atividades ao vivo', 'Foco, treino e itens fixados têm prioridade. Na versão 1.8.2 ou superior, minimize o app para criar notas e tarefas pela notificação. A ilha depende do aparelho.',
+      preferencesField('Barra de status', 'islandMode', preferences.islandMode, [...(globalThis.CadernoAndroidIsland.setShortcuts ? [['always', 'Atividades e atalhos em segundo plano']] : [['always', 'Ativada']]), ['active', 'Só atividades ao vivo'], ['off', 'Desativada']], html)) : '')
     + panel('Criação rápida', 'Escolha quais atalhos aparecem ao tocar no botão + no celular.', `<div class="reference-settings-quick-options" aria-label="Atalhos de criação rápida" role="group">${shortcuts}</div>${buttons([['action', 'reset-quick-create', 'Restaurar atalhos padrão']])}`);
 }
 

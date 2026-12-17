@@ -104,6 +104,7 @@ function requireLogin() {
   if (locked) return;
   locked = true;
   syncAndroidReminders([]);
+  window.CadernoAndroidIsland?.setShortcuts?.('');
   window.CadernoAndroidIsland?.clear();
   window.CadernoAndroidIsland?.consumeActions();
   document.body.replaceChildren();
@@ -998,6 +999,7 @@ function syncIsland(fromGesture = false) {
     agenda: agendaFor(today),
     hydration: islandHydrationSummary(today),
     today,
+    accountId: account.id,
     islandMode: accountPreferences.islandMode,
     fromGesture,
   });
