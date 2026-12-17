@@ -522,7 +522,7 @@ export function parseReferenceFinanceOfx(raw, currency) {
   if (!statement) throw new Error('Selecione um extrato OFX válido.');
   const currencies = new Set(Array.from(statement.matchAll(/<CURDEF>\s*([A-Z]{3})\b/gi), ([, value]) => value.toUpperCase()));
   if (currency && [...currencies].some((value) => value !== currency)) {
-    throw new Error(`O extrato usa uma moeda diferente da definida no Caderno (${currency}).`);
+    throw new Error(`O extrato usa uma moeda diferente da definida na Órbita (${currency}).`);
   }
 
   const transactionRanges = Array.from(statement.matchAll(/<STMTTRN\s*>\s*([\s\S]*?)<\/STMTTRN\s*>/gi));

@@ -92,7 +92,7 @@ public final class QuickCapture extends BroadcastReceiver {
 
     // A null result means the server confirmed the insert.
     static String save(String origin, String cookie, String account, String kind, String text) {
-        if (cookie == null || account.isEmpty()) return "Entre novamente no Caderno";
+        if (cookie == null || account.isEmpty()) return "Entre novamente na Órbita";
         HttpsURLConnection connection = null;
         try {
             byte[] data = new JSONObject().put("account", account).put("kind", kind)
@@ -111,10 +111,10 @@ public final class QuickCapture extends BroadcastReceiver {
             try (var output = connection.getOutputStream()) { output.write(data); }
             int code = connection.getResponseCode();
             if (code == 201) return null;
-            if (code == 401) return "Entre novamente no Caderno";
+            if (code == 401) return "Entre novamente na Órbita";
             if (code == 422 && "task".equals(kind)) return "Informe uma tarefa com até 160 caracteres";
         } catch (Exception unavailable) {
-            return "Falha de conexão. Confira o Caderno antes de reenviar.";
+            return "Falha de conexão. Confira a Órbita antes de reenviar.";
         } finally {
             if (connection != null) connection.disconnect();
         }

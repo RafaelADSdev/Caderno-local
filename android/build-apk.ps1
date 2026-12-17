@@ -17,7 +17,7 @@ if ($DestinationPath) {
         throw "O destino já existe: $destination"
     }
 } else {
-    $destination = Join-Path $project 'entregas\Caderno-Local-Android.apk'
+    $destination = Join-Path $project 'entregas\Orbita-Android.apk'
 }
 foreach ($name in @('index.html', 'styles.css', 'app.js')) {
     if (-not (Test-Path -LiteralPath (Join-Path $web $name) -PathType Leaf)) {

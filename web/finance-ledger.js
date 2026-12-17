@@ -87,7 +87,7 @@ export function financeEditorRecord(collection, row, form, state) {
     const cents = parseCents(value('cents'));
     const date = value('date');
     if (!state.financeAccounts.some((item) => item.id === account) || !card) {
-      throw new Error('Selecione uma conta e um cartão do Caderno.');
+      throw new Error('Selecione uma conta e um cartão da Órbita.');
     }
     const parsed = new Date(`${date}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith('0000') || !Number.isFinite(parsed.getTime())

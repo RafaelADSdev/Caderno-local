@@ -1,6 +1,11 @@
 const { app, BrowserWindow, dialog, session, shell } = require('electron');
 const path = require('node:path');
 
+// Keep the original Electron profile and its signed-in session across the rebrand.
+const profileDir = path.join(app.getPath('appData'), 'Caderno Local');
+require('node:fs').mkdirSync(profileDir, { recursive: true });
+app.setPath('userData', profileDir);
+app.setPath('sessionData', profileDir);
 const accountOrigin = 'https://caderno.srv1113578.stayx.cloud';
 const accountLogin = '/login?platform=windows';
 const accountFinish = '/auth/windows/finish';
@@ -30,7 +35,7 @@ function createWindow(webPreferences) {
   const bounds = activeWindow?.getBounds() ?? { width: 1200, height: 820 };
   const window = new BrowserWindow({
     ...bounds,
-    title: 'Caderno Local',
+    title: 'Órbita',
     minWidth: 380,
     minHeight: 560,
     show: false,
@@ -69,7 +74,7 @@ async function openGoogleInBrowser(window, address) {
     await shell.openExternal(address.href);
   } catch {
     if (!window.isDestroyed()) await dialog.showMessageBox(window, {
-      type: 'error', title: 'Caderno Local', message: 'Não foi possível abrir o navegador. Tente entrar com o Google novamente.',
+      type: 'error', title: 'Órbita', message: 'Não foi possível abrir o navegador. Tente entrar com o Google novamente.',
     });
   }
 }
@@ -134,7 +139,7 @@ async function completeAccount(argv) {
     const signedIn = await openAccount(accountFinish + '?grant=' + link[1]);
     if (!signedIn && accountWindow === activeWindow && activeWindow) {
       if (activeWindow) await dialog.showMessageBox(activeWindow, {
-        type: 'error', title: 'Caderno Local', message: 'Não foi possível concluir o acesso. Entre na sua conta novamente quando a conexão voltar.',
+        type: 'error', title: 'Órbita', message: 'Não foi possível concluir o acesso. Entre na sua conta novamente quando a conexão voltar.',
       });
     }
     return signedIn;
@@ -162,7 +167,7 @@ async function startWorkspace() {
   if (await completeAccount(process.argv)) return;
   if (await completeDrive(process.argv)) return;
   if (!await openAccount()) {
-    dialog.showErrorBox('Caderno Local', 'Não foi possível acessar a conta. Confira a conexão e abra o aplicativo novamente.');
+    dialog.showErrorBox('Órbita', 'Não foi possível acessar a conta. Confira a conexão e abra o aplicativo novamente.');
     app.quit();
   }
 }

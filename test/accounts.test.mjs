@@ -327,7 +327,7 @@ test('Google usa PKCE e retorna ao Android e Windows com a mesma conta', async (
     assert.equal(response.headers['cache-control'], 'no-store');
     assert.equal(response.headers['referrer-policy'], 'no-referrer');
     assert.equal(findCookie(response, 'caderno_session'), undefined);
-    const visibleLink = response.content.match(/href="(cadernolocal:[^\"]+)">Abrir o Caderno<\/a>/);
+    const visibleLink = response.content.match(/href="(cadernolocal:[^\"]+)">Abrir a Órbita<\/a>/);
     assert.ok(visibleLink);
     assert.match(response.content, /<script src="\/android-auth-return\.js" defer>/);
     assert.equal(response.content.includes(accessToken), false);

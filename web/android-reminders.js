@@ -2,7 +2,7 @@ import { backupLimit, recordLimit } from './model.js';
 
 const statusEvent = 'caderno-reminders-status';
 const openEvent = 'caderno-reminders-open';
-const localOnly = 'Os avisos aparecem enquanto o Caderno estiver aberto no aparelho.';
+const localOnly = 'Os avisos aparecem enquanto a Órbita estiver aberta no aparelho.';
 let syncedSnapshot;
 let pendingSnapshot;
 let syncFailed = false;
@@ -20,8 +20,8 @@ export function hasAndroidReminderBridge() {
 
 export function reminderFormDescription() {
   return getBridge()
-    ? 'Você pode receber o aviso pelo Android mesmo com o Caderno fechado.'
-    : 'O aviso aparece enquanto o Caderno está aberto.';
+    ? 'Você pode receber o aviso pelo Android mesmo com a Órbita fechada.'
+    : 'O aviso aparece enquanto a Órbita está aberta.';
 }
 
 function publishStatus() {
@@ -74,12 +74,12 @@ function readNotice(bridge) {
     if (status.ok === false) throw new Error('Status de lembretes indisponível');
     if (status.supported === false) return { message: localOnly };
     if (!status.notifications) {
-      return { message: 'Permita as notificações do Android para receber os avisos com o Caderno fechado.', action: 'notifications', label: 'Ativar notificações' };
+      return { message: 'Permita as notificações do Android para receber os avisos com a Órbita fechada.', action: 'notifications', label: 'Ativar notificações' };
     }
     if (!status.exact) {
-      return { message: 'Os avisos funcionam com o Caderno fechado. Autorize o acesso a alarmes para recebê-los no horário marcado.', action: 'exact', label: 'Permitir alarmes exatos' };
+      return { message: 'Os avisos funcionam com a Órbita fechada. Autorize o acesso a alarmes para recebê-los no horário marcado.', action: 'exact', label: 'Permitir alarmes exatos' };
     }
-    return { message: 'O Android está autorizado a enviar os avisos no horário marcado, mesmo com o Caderno fechado.' };
+    return { message: 'O Android está autorizado a enviar os avisos no horário marcado, mesmo com a Órbita fechada.' };
   } catch {
     return { message: 'Não foi possível consultar as permissões de lembretes no Android.' };
   }

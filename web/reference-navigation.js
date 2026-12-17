@@ -88,10 +88,10 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
     <div class="reference-utility">
       <button type="button" class="reference-search" data-action="reference-catalog" aria-haspopup="dialog" aria-controls="reference-catalog" aria-expanded="false" aria-label="Buscar módulos">${referenceModuleIcon('search')}<span>Buscar...</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <button type="button" class="reference-bell" data-action="reference-notifications" aria-label="Notificações" aria-expanded="false" aria-controls="reference-notifications">${referenceModuleIcon('reminders')}<span class="reference-bell-indicator" hidden></span></button>
-      <button type="button" class="reference-account" data-view="account" aria-label="Configurações"><span>CL</span></button>
+      <button type="button" class="reference-account" data-view="account" aria-label="Configurações"><span>Ó</span></button>
     </div>
   </header>
-  <nav class="reference-dock" aria-label="Atalhos do Caderno Local">
+  <nav class="reference-dock" aria-label="Atalhos da Órbita">
     ${pinned.map((id) => button(`data-view="${id}"${mobilePinned.includes(id) ? '' : ' data-desktop-shortcut'}`, id, '', 'reference-dock-button')).join('')}
     <button type="button" class="reference-dock-button reference-dock-catalog" data-action="reference-catalog" aria-label="Todos os módulos" title="Todos os módulos" aria-haspopup="dialog" aria-controls="reference-catalog" aria-expanded="false">${referenceModuleIcon('catalog')}${referenceModuleIcon('more')}<span>Todos os módulos</span></button>
     ${createButton}
@@ -545,7 +545,7 @@ export function createReferenceNavigation({ labels = {}, onNavigate, onCreate, o
       if (toolbarFrame) cancelAnimationFrame(toolbarFrame);
       updateToolbarContrast();
       const initials = name?.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase('pt-BR');
-      avatar.textContent = initials || 'CL';
+      avatar.textContent = initials || 'Ó';
       breadcrumb.textContent = labelFor(view);
       for (const item of dockItems) {
         if (item.dataset.view === view) item.setAttribute('aria-current', 'page');

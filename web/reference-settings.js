@@ -33,13 +33,13 @@ function preferencesField(title, preference, selected, choices, html) {
 function profile({ account, html, nativeAccountAvailable, nativePlatform }) {
   if (!account) {
     const signIn = nativeAccountAvailable
-      ? panel('Conta do Caderno', 'Entre para acessar e sincronizar seus registros entre aparelhos.', buttons([['action', 'open-native-account', 'Entrar na conta', true]]))
+      ? panel('Conta da Órbita', 'Entre para acessar e sincronizar seus registros entre aparelhos.', buttons([['action', 'open-native-account', 'Entrar na conta', true]]))
       : '';
     return signIn + panel('Dados neste aparelho', 'Os registros desta instalação são guardados localmente. Use o backup para levar seus dados a outro aparelho.',
       buttons([['view', 'backup', 'Abrir backup', true]]));
   }
-  const initials = account?.name?.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR') || 'CL';
-  return panel('Perfil', 'Seus dados de acesso ao Caderno.', `<div class="reference-settings-profile"><div class="reference-settings-avatar" aria-hidden="true">${html(initials)}</div><div class="reference-settings-fields">${readonlyField('Nome', account?.name, html)}${readonlyField('E-mail', account?.email, html, 'email')}</div></div>`)
+  const initials = account?.name?.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR') || 'Ó';
+  return panel('Perfil', 'Seus dados de acesso à Órbita.', `<div class="reference-settings-profile"><div class="reference-settings-avatar" aria-hidden="true">${html(initials)}</div><div class="reference-settings-fields">${readonlyField('Nome', account?.name, html)}${readonlyField('E-mail', account?.email, html, 'email')}</div></div>`)
     + panel('Sincronização', 'Os registros salvos nesta conta aparecem nos aparelhos conectados à mesma conta.', buttons([['action', 'refresh-account', 'Atualizar registros']]))
     + panel('Sessão', 'Gerencie o acesso à sua conta neste aparelho.', buttons([['action', 'logout', 'Sair da conta']]))
     + panel('Backup', 'Exporte seus registros ou restaure uma cópia dos seus dados.', buttons([['view', 'backup', 'Abrir backup']]));
@@ -54,7 +54,7 @@ function appearance({ preferences, climates, fonts, html }) {
 
 function navigation({ preferences, html, hiddenQuickActions }) {
   const shortcuts = quickCreateActions.map(([id, label, icon = id]) => `<label class="reference-settings-quick-option">${referenceModuleIcon(icon)}<span>${html(label)}</span><input type="checkbox" data-action="toggle-quick-create" value="${id}"${hiddenQuickActions.has(id) ? '' : ' checked'}></label>`).join('');
-  return panel('Barra de navegação', 'Escolha onde aparecem os atalhos do Caderno.', preferencesField('Posição', 'nav', preferences.nav, [['floating', 'Barra flutuante'], ['fixed', 'Menu lateral']], html))
+  return panel('Barra de navegação', 'Escolha onde aparecem os atalhos da Órbita.', preferencesField('Posição', 'nav', preferences.nav, [['floating', 'Barra flutuante'], ['fixed', 'Menu lateral']], html))
     + (globalThis.CadernoAndroidIsland ? panel('Atividades ao vivo', 'Foco, treino e itens fixados têm prioridade. Na versão 1.8.2 ou superior, minimize o app para criar notas e tarefas pela notificação. A ilha depende do aparelho.',
       preferencesField('Barra de status', 'islandMode', preferences.islandMode, [...(globalThis.CadernoAndroidIsland.setShortcuts ? [['always', 'Atividades e atalhos em segundo plano']] : [['always', 'Ativada']]), ['active', 'Só atividades ao vivo'], ['off', 'Desativada']], html)) : '')
     + panel('Criação rápida', 'Escolha quais atalhos aparecem ao tocar no botão + no celular.', `<div class="reference-settings-quick-options" aria-label="Atalhos de criação rápida" role="group">${shortcuts}</div>${buttons([['action', 'reset-quick-create', 'Restaurar atalhos padrão']])}`);
@@ -62,7 +62,7 @@ function navigation({ preferences, html, hiddenQuickActions }) {
 
 function region({ preferences, currencies, html }) {
   return panel('Idioma e região', 'A interface e as datas são exibidas em português do Brasil.', readonlyField('Idioma da interface', 'Português (Brasil)', html))
-    + panel('Moeda', 'Escolha o símbolo e a formatação dos valores do Caderno.', preferencesField('Moeda padrão', 'currency', preferences.currency, Object.entries(currencies).map(([id, label]) => [id, `${label} · ${id}`]), html));
+    + panel('Moeda', 'Escolha o símbolo e a formatação dos valores da Órbita.', preferencesField('Moeda padrão', 'currency', preferences.currency, Object.entries(currencies).map(([id, label]) => [id, `${label} · ${id}`]), html));
 }
 
 const pages = {
@@ -70,18 +70,18 @@ const pages = {
   appearance,
   navigation,
   modules: () => panel('Organizar módulos', 'Escolha quais módulos aparecem no catálogo e no Início.', buttons([['view', 'manage-modules', 'Organizar módulos', true]])),
-  notifications: () => panel('Avisos no Caderno', 'O sino reúne os lembretes pendentes com data até hoje. Crie ou edite seus avisos em Lembretes.', buttons([['view', 'reminders', 'Abrir lembretes', true]])),
+  notifications: () => panel('Avisos na Órbita', 'O sino reúne os lembretes pendentes com data até hoje. Crie ou edite seus avisos em Lembretes.', buttons([['view', 'reminders', 'Abrir lembretes', true]])),
   region,
-  integrations: () => panel('Portabilidade de dados', 'Importe ou exporte os registros do Caderno em um arquivo JSON.', buttons([['view', 'backup', 'Abrir backup']])),
+  integrations: () => panel('Portabilidade de dados', 'Importe ou exporte os registros da Órbita em um arquivo JSON.', buttons([['view', 'backup', 'Abrir backup']])),
   shortcuts: () => panel('Teclado', '', `<dl class="reference-settings-keys"><div><dt>Abrir o catálogo de módulos</dt><dd><kbd>Ctrl</kbd> <kbd>K</kbd></dd></div><div><dt>Abrir o primeiro resultado de uma busca</dt><dd><kbd>Enter</kbd></dd></div><div><dt>Fechar o catálogo</dt><dd><kbd>Esc</kbd></dd></div></dl>`),
   app: () => panel('Apresentação', 'Reveja a apresentação e ajuste suas preferências iniciais.', buttons([['view', 'welcome', 'Rever apresentação']]))
-    + panel('Dados do Caderno', 'Abra o backup para salvar uma cópia dos registros.', buttons([['view', 'backup', 'Abrir backup']])),
+    + panel('Dados da Órbita', 'Abra o backup para salvar uma cópia dos registros.', buttons([['view', 'backup', 'Abrir backup']])),
 };
 
 export function renderReferenceSettings({ account, heading, html, tab, preferences = {}, hiddenQuickActions = new Set(), climates = {}, fonts = [], currencies = {}, nativeAccountAvailable = false, nativePlatform }) {
   const active = tabs.find(([key]) => key === tab) ?? tabs[0];
   return `<div class="reference-settings" data-settings-level="${tab === 'list' ? 'list' : 'detail'}">
-    ${heading('Configurações', 'Tudo do Caderno em um lugar. Procure pelo nome ou navegue pelas categorias.')}
+    ${heading('Configurações', 'Tudo da Órbita em um lugar. Procure pelo nome ou navegue pelas categorias.')}
     <label class="reference-settings-search">${referenceModuleIcon('search')}<input type="search" aria-label="Buscar nas configurações" placeholder="Buscar nas configurações..." autocomplete="off" spellcheck="false"></label>
     <div class="reference-settings-layout">
       <nav class="reference-settings-menu" aria-label="Categorias das configurações">

@@ -20,9 +20,9 @@ const email = '<div class="access-field"><label for="email">E-mail</label><input
 const terms = '<a href="/sobre-dados">uso deste app e seus dados</a>';
 
 const previews = {
-  overview: ['Seu dia', 'num lugar só.', 'Tarefas, estudos, treinos, hábitos e finanças em um só espaço.', 0],
+  overview: ['Seu dia', 'em movimento.', 'Tarefas, estudos, treinos, hábitos e finanças em um só espaço.', 0],
   routine: ['Organize', 'a sua rotina.', 'Escolha o que aparece no Início e acesse os módulos que mais usa.', 33],
-  appearance: ['Deixe com', 'a sua cara.', 'Ajuste as cores, a fonte e os atalhos do seu caderno.', -32],
+  appearance: ['Deixe com', 'a sua cara.', 'Ajuste as cores, a fonte e os atalhos da Órbita.', -32],
 };
 const scene = document.querySelector('.access-scene');
 const sceneTitle = document.querySelector('#scene-title');
@@ -68,7 +68,7 @@ const back = (question = '') => `<p class="access-foot">${question} <a href="/lo
 
 const screens = {
   '/login': {
-    title: 'Entrar no Caderno', description: 'Acesse seu caderno e retome de onde parou.',
+    title: 'Entrar na Órbita', description: 'Continue de onde parou.',
     endpoint: 'login',
     layout: `<div data-access-social hidden></div>
     <form class="access-form">${email}${password({ variant:'current-password', recovery:true })}${submit('Entrar')}</form>
@@ -87,8 +87,8 @@ const screens = {
     </form>${back('Já tem conta?')}`,
   },
   '/criar-senha': {
-    title: 'Crie uma senha para o Caderno',
-    description: 'Com uma senha, você também poderá acessar o Caderno com seu e-mail.',
+    title: 'Crie uma senha para a Órbita',
+    description: 'Com uma senha, você também poderá acessar a Órbita com seu e-mail.',
     endpoint: 'account/password',
     layout: `<form class="access-form">${password({ variant:'new-password' })}${retype}${submit('Salvar senha')}</form>
       <p class="access-foot"><a href="/inicio">Continuar sem senha</a></p>`,
@@ -111,16 +111,16 @@ const screens = {
     layout: `<form class="access-form">${submit('Confirmar e-mail')}</form>${back()}`,
   },
   '/sobre-dados': {
-    title: 'Sobre seus dados', description: 'Informações sobre esta instalação do Caderno Local.',
+    title: 'Sobre seus dados', description: 'Informações sobre esta instalação da Órbita.',
     layout: `<div class="access-info">
       <p>A conta usa seu nome e e-mail para identificar seu acesso. A senha é protegida antes de ser armazenada.</p>
       <p>Os registros criados depois de entrar ficam associados à sua conta no servidor desta instalação.</p>
       <p>O login social, quando configurado, abre a página do provedor escolhido. Use Backup para exportar uma cópia dos seus registros.</p>
       <h3>Google Drive na biblioteca de HQs e PDFs</h3>
-      <p>Se você conectar o Google Drive, o Caderno pede acesso somente leitura para listar as pastas que você escolher e abrir os arquivos CBR, CBZ e PDF dentro delas. Os arquivos são baixados direto do Google para o seu aparelho, onde as páginas e as capas são preparadas. O servidor não guarda nem lê o conteúdo deles.</p>
+      <p>Se você conectar o Google Drive, a Órbita pede acesso somente leitura para listar as pastas que você escolher e abrir os arquivos CBR, CBZ e PDF dentro delas. Os arquivos são baixados direto do Google para o seu aparelho, onde as páginas e as capas são preparadas. O servidor não guarda nem lê o conteúdo deles.</p>
       <p>O servidor guarda o identificador e o nome das pastas escolhidas, o progresso e o tempo de leitura de cada arquivo aberto e o e-mail da conta Google conectada. A autorização do Google fica cifrada e serve só para gerar acessos temporários aos seus próprios aparelhos.</p>
       <p>Os dados do Google Drive não são vendidos, compartilhados com terceiros nem usados para publicidade ou treinamento de modelos. O uso e a transferência de informações recebidas das APIs do Google seguem a <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noreferrer">Política de dados do usuário dos serviços de API do Google</a>, incluindo os requisitos de uso limitado.</p>
-      <p>Para remover o acesso, use Desconectar na biblioteca ou revogue o Caderno em <a href="https://myaccount.google.com/permissions" rel="noreferrer">myaccount.google.com/permissions</a>. Ao desconectar, a autorização é apagada do servidor e revogada no Google. Capas e HQs guardadas offline ficam só no aparelho e podem ser apagadas na biblioteca.</p>
+      <p>Para remover o acesso, use Desconectar na biblioteca ou revogue a Órbita em <a href="https://myaccount.google.com/permissions" rel="noreferrer">myaccount.google.com/permissions</a>. Ao desconectar, a autorização é apagada do servidor e revogada no Google. Capas e HQs guardadas offline ficam só no aparelho e podem ser apagadas na biblioteca.</p>
     </div>${back('Voltar para')}`,
   },
 };
@@ -169,7 +169,7 @@ function applyAccessSettings() {
   if (screen.endpoint === 'register' && settings?.register === false) {
     body.querySelector('form').hidden = true;
     subtitle.textContent = canRegisterWithGoogle
-      ? 'O Google confirma seu e-mail. Depois, você pode escolher uma senha para entrar no Caderno com esse e-mail.'
+      ? 'O Google confirma seu e-mail. Depois, você pode escolher uma senha para entrar na Órbita com esse e-mail.'
       : 'O cadastro está indisponível nesta instalação.';
   }
   if (['forgot', 'reset'].includes(screen.endpoint) && settings?.reset === false) {
@@ -197,7 +197,7 @@ function display(path) {
   showPreview(screen.endpoint === 'register' ? 'routine' : 'overview');
   applyAccessSettings();
   keepNativeAccess(body);
-  document.title = screen.title + ' · Caderno Local';
+  document.title = screen.title.includes('Órbita') ? screen.title : screen.title + ' · Órbita';
   feedback.hidden = true;
 }
 display(route);
@@ -208,7 +208,7 @@ const config = fetch('/api/settings').then((response) => response.ok ? response.
     settings = value;
     applyAccessSettings();
     if (value?.supabaseLogin && value.register !== false && screen.endpoint === 'register') {
-      subtitle.textContent = 'Crie uma conta do Caderno. Se você já tem uma conta confirmada no Supabase, pode entrar direto.';
+      subtitle.textContent = 'Crie uma conta da Órbita. Se você já tem uma conta confirmada no Supabase, pode entrar direto.';
     }
     return value;
   }).catch(() => null);

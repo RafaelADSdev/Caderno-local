@@ -1,11 +1,9 @@
 <p align="center">
-  <img src="desktop/icon.png" width="80" height="80" alt="Ícone do Caderno Local">
+  <img src="docs/images/orbita.svg" width="260" alt="Órbita">
 </p>
 
-<h1 align="center">Caderno Local</h1>
-
 <p align="center">
-  <strong>Planeje o dia, acompanhe seus hábitos e tire projetos do papel.</strong>
+  <strong>Seu dia em movimento.</strong>
 </p>
 
 <p align="center">
@@ -13,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.1/Caderno-Local-1.8.1-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
-  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.8.6/Caderno-Local-1.8.6-Android.apk"><strong>Baixar para Android</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.9.0/Orbita-1.9.0-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Caderno-local/releases/download/v1.9.0/Orbita-1.9.0-Android.apk"><strong>Baixar para Android</strong></a> ·
   <a href="https://caderno.srv1113578.stayx.cloud/login"><strong>Abrir no navegador</strong></a>
 </p>
 
@@ -35,7 +33,7 @@
 
 </details>
 
-*Capturas feitas no Caderno com dados de demonstração.*
+*Capturas feitas na Órbita com dados de demonstração.*
 
 ## Organize do seu jeito
 
@@ -56,20 +54,20 @@ No **Início**, selecione **Tarefa**, escreva o exemplo abaixo e envie.
 Enviar proposta amanhã 14h #trabalho !alta
 ```
 
-O Caderno separa o título, o prazo, o horário, a etiqueta e a prioridade. Você também pode usar uma data como `2026-12-10` e um horário como `14:30`.
+A Órbita separa o título, o prazo, o horário, a etiqueta e a prioridade. Você também pode usar uma data como `2026-12-10` e um horário como `14:30`.
 
 ## A mesma conta no PC e no celular
 
 1. Instale o **EXE** no Windows e o **APK** no Android.
 2. Em cada aparelho, na tela de entrada, escolha **Continuar com o Google**. Use o mesmo Gmail.
-3. Depois de autenticar no navegador, use **Abrir o Caderno** para voltar ao app. A primeira sessão pode mostrar a apresentação.
+3. Depois de autenticar no navegador, use **Abrir a Órbita** para voltar ao app. A primeira sessão pode mostrar a apresentação.
 
 Os registros da conta são salvos no servidor. Com o app aberto e conectado, as alterações aparecem automaticamente nos outros aparelhos. Para verificar na hora, use **Configurações → Conta → Atualizar registros**. A aparência e a navegação são preferências de cada aparelho.
 
 ### HQs e PDFs do Google Drive
 
 1. Entre na sua conta e abra **HQs e PDFs** no catálogo de módulos.
-2. Toque em **Conectar Google Drive** e autorize no navegador. O Caderno pede acesso somente leitura.
+2. Toque em **Conectar Google Drive** e autorize no navegador. A Órbita pede acesso somente leitura.
 3. Em **Escolher pastas**, navegue por **Meu Drive**, **Compartilhados comigo** ou **Drives compartilhados** e adicione as pastas com suas HQs, mangás e PDFs.
 
 Subpastas e arquivos aparecem em ordem alfabética, com `Volume 2` antes de `Volume 10`. As capas de CBR e CBZ saem de um trecho do arquivo, sem baixar a HQ inteira. A capa de um PDF aparece pela miniatura do Drive ou depois que ele é aberto pela primeira vez. No leitor, toque nas laterais, deslize ou use as setas. **Mangá** inverte a direção e fica salvo por pasta, e **Guardar offline** mantém a HQ no aparelho para ler sem internet.
@@ -105,8 +103,8 @@ Use [`.env.example`](.env.example) como modelo. Defina `CADERNO_ORIGIN` com o en
 
 - **Google e Apple na web.** Ative o provedor no Supabase e configure `CADERNO_SUPABASE_URL`, `CADERNO_SUPABASE_PUBLIC_KEY` e `CADERNO_SOCIAL_PROVIDERS`. Para o Google, cadastre no Google Cloud o endereço do gateway Supabase seguido de `/auth/v1/callback`. Na allowlist de redirecionamento do Supabase, adicione `https://seu-caderno.example/auth/retorno\?fluxo=*`. Guarde o segredo do cliente no Supabase.
 - **Google nos aplicativos.** No Android, passe `-AccountOrigin https://seu-caderno.example` ao script de build. No Windows, ajuste `accountOrigin` em [`desktop/main.cjs`](desktop/main.cjs) antes de compilar para outra instalação. Preserve a chave do APK para permitir atualizações sobre uma instalação existente.
-- **E-mail e senha via Supabase.** Ative com `CADERNO_SUPABASE_PASSWORD=1` e use uma chave `anon` ou `publishable`. Contas confirmadas pelo Supabase podem entrar com essa identidade. Contas criadas com senha no Caderno continuam usando sua senha original.
-- **Confirmação e recuperação por e-mail.** Defina `CADERNO_MAIL_KEY` e `CADERNO_MAIL_FROM` com um remetente verificado no Resend. Em instalações HTTPS com Google e sem envio, o cadastro usa o Google para verificar o endereço e pode oferecer uma senha opcional do Caderno.
+- **E-mail e senha via Supabase.** Ative com `CADERNO_SUPABASE_PASSWORD=1` e use uma chave `anon` ou `publishable`. Contas confirmadas pelo Supabase podem entrar com essa identidade. Contas criadas com senha na Órbita continuam usando sua senha original.
+- **Confirmação e recuperação por e-mail.** Defina `CADERNO_MAIL_KEY` e `CADERNO_MAIL_FROM` com um remetente verificado no Resend. Em instalações HTTPS com Google e sem envio, o cadastro usa o Google para verificar o endereço e pode oferecer uma senha opcional da Órbita.
 - **Convite.** Defina `CADERNO_INVITATION` para exigir código nos novos cadastros com senha.
 
 ### Biblioteca do Google Drive

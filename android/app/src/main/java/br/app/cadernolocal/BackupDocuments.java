@@ -98,7 +98,7 @@ final class BackupDocuments {
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(JSON)
                 .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-                .putExtra(Intent.EXTRA_TITLE, "caderno-local-" + LocalDate.now() + ".json");
+                .putExtra(Intent.EXTRA_TITLE, "orbita-" + LocalDate.now() + ".json");
         try {
             activity.startActivityForResult(picker, EXPORT_BACKUP);
         } catch (ActivityNotFoundException | SecurityException e) {

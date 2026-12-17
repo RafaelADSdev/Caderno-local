@@ -360,7 +360,7 @@ async function refreshAccount({ manual = false } = {}) {
 
 async function persist(next, message, { restore = false, completeWelcome = false, retryOnConflict } = {}) {
   if ((storageError && (accountMode || !restore)) || writing) {
-    notify(writing ? 'Aguarde o salvamento anterior.' : 'Os dados do caderno estão indisponíveis.', true);
+    notify(writing ? 'Aguarde o salvamento anterior.' : 'Os dados da Órbita estão indisponíveis.', true);
     return false;
   }
   const syncReminders = restore || next.reminders !== state.reminders;
@@ -595,7 +595,7 @@ function backupView() {
   return `${heading('Backup', 'Faça uma cópia dos seus registros ou leve seus dados para outro aparelho.')}
     <div class="panel-grid backup-grid">
       ${section('Exportar dados', 'Salve os registros de todos os módulos em um arquivo JSON.', '<button type="button" class="button button-primary" data-action="export-backup">Baixar backup</button>')}
-      ${section('Restaurar dados', 'Selecione um backup do Caderno Local. A substituição dos registros atuais exige confirmação.', '<input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="button button-secondary" data-action="choose-backup">Selecionar backup</button>')}
+      ${section('Restaurar dados', 'Selecione um backup da Órbita. A substituição dos registros atuais exige confirmação.', '<input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="button button-secondary" data-action="choose-backup">Selecionar backup</button>')}
     </div>`;
 }
 
@@ -662,7 +662,7 @@ function collectionView(collection) {
 function moduleDirectory() {
   const groups = moduleGroups.map(([title, items]) => [title, items.filter((item) => !hiddenModules.has(item))]);
   const accountAccess = account ? '<button type="button" class="button button-secondary" data-view="account">Conta</button>' : '';
-  return `${heading('Módulos', 'Escolha uma área ou ajuste a aparência do seu caderno.', accountAccess + '<button type="button" class="button button-secondary" data-view="manage-modules">Organizar módulos</button><button type="button" class="button button-secondary" data-view="appearance">Aparência</button>')}
+  return `${heading('Módulos', 'Escolha uma área ou ajuste a aparência da Órbita.', accountAccess + '<button type="button" class="button button-secondary" data-view="manage-modules">Organizar módulos</button><button type="button" class="button button-secondary" data-view="appearance">Aparência</button>')}
     ${groups.filter(([, items]) => items.length).map(([title, items]) => `<section class="panel module-section"><div class="section-heading"><h2>${title}</h2></div>
       <div class="module-grid">${items.map((item) => `<button class="module-tile" type="button" data-view="${item}"><span>${moduleLabels[item]}</span><span aria-hidden="true">↗</span></button>`).join('')}</div></section>`).join('') || empty('Sem módulos no catálogo', 'Use “Organizar módulos” para mostrar novamente as áreas que você usa.')}`;
 }
@@ -743,7 +743,7 @@ async function finishWelcome(draft, preferences) {
   window.scrollTo(0, 0);
   content.focus();
   if (showWelcomeConfirmation) {
-    openDialog('Oi! Seu caderno está pronto.', `<div class="account-day-hello"><span aria-hidden="true">✿</span><div><p>Use o campo de captura para anotar o que precisa fazer. Suas tarefas, seus hábitos e sua agenda aparecem no Início.</p><p>Você pode rever a apresentação em Configurações → App.</p></div></div>`, 'Ir para o meu início', async () => dialog.close());
+    openDialog('Oi! A Órbita está pronta.', `<div class="account-day-hello"><span aria-hidden="true">✿</span><div><p>Use o campo de captura para anotar o que precisa fazer. Suas tarefas, seus hábitos e sua agenda aparecem no Início.</p><p>Você pode rever a apresentação em Configurações → App.</p></div></div>`, 'Ir para o meu início', async () => dialog.close());
   }
 }
 
@@ -855,7 +855,7 @@ function analyticsView() {
   const trackedMinutes = state.work.reduce((sum, row) => sum + row.minutes, 0);
   const total = monthSummary(state.transactions, dateKey().slice(0, 7));
   return `${heading('Analytics', 'Indicadores calculados a partir dos seus registros locais.')}
-    <div class="metric-grid">${metric('Tarefas concluídas', done + ' / ' + state.tasks.length, 'Total acumulado')}${metric('Projetos', state.projects.length, 'No caderno')}${metric('Horas registradas', (trackedMinutes / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 }), 'Módulo Trabalho')}${metric('Saldo do mês', money(total.income - total.expense), 'Finanças')}</div>
+    <div class="metric-grid">${metric('Tarefas concluídas', done + ' / ' + state.tasks.length, 'Total acumulado')}${metric('Projetos', state.projects.length, 'Na Órbita')}${metric('Horas registradas', (trackedMinutes / 60).toLocaleString('pt-BR', { maximumFractionDigits: 1 }), 'Módulo Trabalho')}${metric('Saldo do mês', money(total.income - total.expense), 'Finanças')}</div>
     ${section('Hábitos na semana', 'Marcações de cada dia.', `<ul class="record-list">${days.map((day) => {
       const count = state.habits.filter((habit) => habit.checks.includes(day)).length;
       return `<li class="record analytics-row"><span>${dateLabel(day)}</span><meter aria-label="Hábitos marcados em ${dateLabel(day)}" min="0" max="${Math.max(1, state.habits.length)}" value="${count}"></meter><strong>${count}</strong></li>`;
@@ -866,7 +866,7 @@ const views = {
   ...Object.fromEntries(Object.keys(collections).map((key) => [key, () => collectionView(key)])),
   today: todayView, tasks: tasksView, notes: notesView, habits: habitsView, finance: financeView, backup: backupView,
   modules: moduleDirectory, 'manage-modules': manageModulesView, appearance: appearanceView, board: kanbanView, events: calendarView, review: reviewView, focus: focusView, analytics: analyticsView,
-  account: accountView, welcome: () => '<section class="onboarding" aria-label="Boas-vindas do Caderno"></section>',
+  account: accountView, welcome: () => '<section class="onboarding" aria-label="Boas-vindas da Órbita"></section>',
   comics: () => renderLibrary({ accountMode, account, html }),
 };
 
@@ -875,7 +875,7 @@ function render() {
   if (accountMode && storageError) {
     content.innerHTML = `<section class="workspace-startup workspace-load-error" aria-labelledby="workspace-error-heading">
       <h1 id="workspace-error-heading">Não foi possível carregar sua conta</h1>
-      <p>Tente carregar o Caderno novamente.</p>
+      <p>Tente carregar a Órbita novamente.</p>
       <button type="button" class="button button-primary" data-action="reload-workspace">Tentar novamente</button>
     </section>`;
     return;
@@ -918,7 +918,7 @@ function render() {
   }) : undefined;
   referenceNav?.update(view, account?.name, hiddenModules, { notifications: dueNotifications() });
   syncIsland();
-  document.title = `${content.querySelector('h1')?.textContent ?? 'Boas-vindas'} · Caderno Local`;
+  document.title = `${content.querySelector('h1')?.textContent ?? 'Boas-vindas'} · Órbita`;
 }
 
 function dueRemindersForIsland(now = new Date()) {
@@ -1291,7 +1291,7 @@ function configureHomeRoutine() {
     { title: 'Trocar a roupa de cama', room: 'Quarto', category: 'Rotina', repeat: 'Semanal' },
     { title: 'Verificar itens de manutenção', room: 'Geral', category: 'Manutenção', repeat: 'Mensal' },
   ].filter((item) => !state.home.some((row) => row.title === item.title && row.room === item.room));
-  if (!sample.length) return notify('A rotina já está no Caderno.');
+  if (!sample.length) return notify('A rotina já está na Órbita.');
   const choices = sample.map((item, index) => `<label class="home-routine-option">
     <input type="checkbox" name="chore" value="${index}" checked>
     <span><strong>${html(item.title)}</strong><small>${html(item.room)} · ${html(item.repeat)}</small></span></label>`).join('');
@@ -1498,7 +1498,7 @@ async function saveRecord(collection, row, form) {
     const cents = parseCents(form.get('amount'));
     if (cents === null) return formError('Informe um valor maior que zero, com até duas casas decimais.');
     const funding = form.get('funding') ?? '';
-    if (funding && !financeFundingNames(state).has(funding)) return formError('Escolha uma conta ou um cartão do Caderno.');
+    if (funding && !financeFundingNames(state).has(funding)) return formError('Escolha uma conta ou um cartão da Órbita.');
     Object.assign(next, {
       type: row?.installment ? 'expense' : form.get('type'), cents, date: form.get('date'),
       category: form.get('category') ?? row?.category ?? '',
@@ -1677,7 +1677,7 @@ function deleteRecord(collection, row) {
   const funding = fundingType ? `${fundingType}:${row.id}` : '';
   const title = collection === 'financePayments' ? `Pagamento de ${money(row.cents)}` : row.title;
   const description = funding ? '<p>Os lançamentos vinculados continuam no histórico como registros sem conta ou cartão.</p>' : '';
-  openDialog(`Excluir ${entities[collection].label}?`, `<p>O registro “${html(title)}” será removido do caderno.</p>${description}`, 'Excluir', async () => {
+  openDialog(`Excluir ${entities[collection].label}?`, `<p>O registro “${html(title)}” será removido da Órbita.</p>${description}`, 'Excluir', async () => {
     if (funding && state.financePayments.some((item) => item[fundingType] === row.id)) {
       return formError('Há pagamentos vinculados. Consulte o histórico de pagamentos antes de excluir.');
     }
@@ -1765,7 +1765,7 @@ async function importFinanceStatement(input) {
       if (count) existing.set(fingerprint, count - 1);
       return !count;
     }).map((entry) => ({ id: crypto.randomUUID(), ...entry }));
-    if (!items.length) return notify('As transações desse arquivo já estão no Caderno.');
+    if (!items.length) return notify('As transações desse arquivo já estão na Órbita.');
     if (await persist({ ...state, transactions: [...items, ...state.transactions] }, `${items.length} ${items.length === 1 ? 'transação importada' : 'transações importadas'}.`)) {
       financeOptions.tab = 'transactions';
       financeOptions.month = items[0].date.slice(0, 7);
@@ -1948,7 +1948,7 @@ function downloadBackup() {
   const link = document.createElement('a');
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   link.href = url;
-  link.download = `caderno-local-${dateKey()}.json`;
+  link.download = `orbita-${dateKey()}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
@@ -1966,7 +1966,7 @@ async function restoreBackup(input) {
     return;
   }
   const count = Object.values(incoming).reduce((sum, rows) => sum + rows.length, 0);
-  openDialog('Restaurar backup?', `<p>Este backup contém ${count === 1 ? '1 registro' : `${count} registros`}. A restauração substitui os dados atuais do caderno.</p>`, 'Restaurar backup', async () => {
+  openDialog('Restaurar backup?', `<p>Este backup contém ${count === 1 ? '1 registro' : `${count} registros`}. A restauração substitui os dados atuais da Órbita.</p>`, 'Restaurar backup', async () => {
     if (!await persist(incoming, 'Backup restaurado.', { restore: true })) return formError('Não foi possível restaurar. Seus dados atuais permanecem salvos.');
     dialog.close();
     render();

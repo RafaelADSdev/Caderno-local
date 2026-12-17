@@ -60,7 +60,7 @@ export function monthSummary(transactions, month) {
 }
 
 function invalidBackup() {
-  throw new Error('O arquivo não é um backup válido do Caderno Local.');
+  throw new Error('O arquivo não é um backup válido da Órbita.');
 }
 
 function plainObject(value) {

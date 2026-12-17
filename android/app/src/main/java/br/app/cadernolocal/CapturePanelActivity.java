@@ -73,7 +73,7 @@ public final class CapturePanelActivity extends Activity {
         super.onCreate(state);
         token = getIntent().getStringExtra("token");
         if (QuickCapture.account(this, token).isEmpty()) {
-            Toast.makeText(this, "Abra o Caderno para renovar o acesso.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Abra a Órbita para renovar o acesso.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }

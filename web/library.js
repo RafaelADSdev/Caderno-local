@@ -55,8 +55,8 @@ export function libraryReturnMessage(search) {
   if (!outcome) return null;
   return {
     conectado: ['Google Drive conectado. Escolha as pastas das suas HQs.', false],
-    permissao: ['Marque a permissão do Google Drive para o Caderno listar suas pastas.', true],
-    conta: ['Essa autorização foi iniciada por outra conta do Caderno. Conecte o Drive de novo por aqui.', true],
+    permissao: ['Marque a permissão do Google Drive para a Órbita listar suas pastas.', true],
+    conta: ['Essa autorização foi iniciada por outra conta da Órbita. Conecte o Drive de novo por aqui.', true],
     expirado: ['O link de conexão expirou. Tente conectar de novo.', true],
     limite: ['Muitas tentativas. Aguarde alguns minutos e tente de novo.', true],
   }[outcome] ?? ['Não foi possível conectar o Google Drive. Tente novamente.', true];
@@ -475,7 +475,7 @@ function offlineSection() {
 function rootsView(stats) {
   const folders = [...library.data.folders].sort((a, b) => naturalCompare(a.name, b.name));
   if (!folders.length) {
-    return emptyBlock('folder', 'Escolha as pastas das suas HQs', 'Selecione no seu Google Drive as pastas com HQs, mangás e PDFs. O Caderno mostra o que estiver dentro delas, em ordem alfabética.',
+    return emptyBlock('folder', 'Escolha as pastas das suas HQs', 'Selecione no seu Google Drive as pastas com HQs, mangás e PDFs. A Órbita mostra o que estiver dentro delas, em ordem alfabética.',
       `<button type="button" class="button button-primary collection-action" data-library="pick">${icon('folder')} Escolher pastas</button>`);
   }
   return `${continueStrip(stats)}
@@ -592,11 +592,11 @@ function inner() {
   const stats = readingStats({ items: data.items, sessions: data.sessions, today: localDay() });
   if (!data.drive.available) {
     return header('Leia CBR, CBZ e PDF direto do seu Google Drive.', '')
-      + emptyBlock('drive', 'Google Drive ainda não configurado', 'O servidor do Caderno precisa do cliente Google com acesso ao Drive para listar suas pastas.');
+      + emptyBlock('drive', 'Google Drive ainda não configurado', 'O servidor da Órbita precisa do cliente Google com acesso ao Drive para listar suas pastas.');
   }
   if (!data.drive.connected) {
     return header('Leia CBR, CBZ e PDF direto do seu Google Drive.', '')
-      + emptyBlock('drive', 'Conecte o seu Google Drive', 'O Caderno pede acesso somente leitura. Você escolhe as pastas, e os arquivos continuam no seu Drive. Capas e HQs guardadas offline ficam neste aparelho.',
+      + emptyBlock('drive', 'Conecte o seu Google Drive', 'A Órbita pede acesso somente leitura. Você escolhe as pastas, e os arquivos continuam no seu Drive. Capas e HQs guardadas offline ficam neste aparelho.',
         `<button type="button" class="button button-primary collection-action" data-library="connect">${icon('drive')} Conectar Google Drive</button>`)
       + (data.folders.length ? `<p class="library-note library-note-center">Suas ${plural(data.folders.length, 'pasta escolhida continua salva', 'pastas escolhidas continuam salvas')} na conta.</p>` : '')
       + offlineSection();
@@ -752,7 +752,7 @@ async function connectDrive() {
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error);
-    if (platform !== 'web') library.notify('Conclua a permissão no navegador e volte ao Caderno.');
+    if (platform !== 'web') library.notify('Conclua a permissão no navegador e volte à Órbita.');
     window.location.assign(body.url);
   } catch (error) {
     library.notify(error.message || 'Não foi possível iniciar a conexão com o Google Drive.', true);
@@ -887,7 +887,7 @@ export function renderLibrary({ accountMode, account, html }) {
   if (!accountMode || !account) {
     return `<div class="collection-module library-module" data-module="comics">
       ${header('Leia CBR, CBZ e PDF direto do seu Google Drive.', '')}
-      ${emptyBlock('drive', 'Entre na sua conta para usar a biblioteca', 'A biblioteca de HQs usa a sua conta do Caderno para conectar o Google Drive e sincronizar o progresso e as estatísticas entre o PC e o celular.',
+      ${emptyBlock('drive', 'Entre na sua conta para usar a biblioteca', 'A biblioteca de HQs usa a sua conta da Órbita para conectar o Google Drive e sincronizar o progresso e as estatísticas entre o PC e o celular.',
         '<button type="button" class="button button-primary collection-action" data-view="account">Abrir a conta</button>')}
     </div>`;
   }

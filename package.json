@@ -1,10 +1,10 @@
 {
   "name": "caderno-local",
-  "productName": "Caderno Local",
-  "version": "1.8.1",
+  "productName": "Órbita",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
-  "description": "Organizador pessoal offline para rotina, projetos, registros e finanças.",
+  "description": "Organizador pessoal para rotina, projetos, registros e finanças.",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -29,7 +29,7 @@
     },
     "nsis": {
       "include": "desktop/installer.nsh",
-      "artifactName": "Caderno-Local-Windows-x64.exe",
+      "artifactName": "Orbita-1.9.0-Windows-x64.exe",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

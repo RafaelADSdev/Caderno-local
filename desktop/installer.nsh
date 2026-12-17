@@ -1,7 +1,7 @@
 !define CADERNO_PROTOCOL_KEY "Software\Classes\cadernolocal"
 
 !macro customInstall
-  WriteRegStr SHCTX "${CADERNO_PROTOCOL_KEY}" "" "URL:Caderno Local"
+  WriteRegStr SHCTX "${CADERNO_PROTOCOL_KEY}" "" "URL:Órbita"
   WriteRegStr SHCTX "${CADERNO_PROTOCOL_KEY}" "URL Protocol" ""
   WriteRegStr SHCTX "${CADERNO_PROTOCOL_KEY}\DefaultIcon" "" '$\"$INSTDIR\${APP_EXECUTABLE_FILENAME}$\",0'
   WriteRegStr SHCTX "${CADERNO_PROTOCOL_KEY}\shell\open\command" "" '$\"$INSTDIR\${APP_EXECUTABLE_FILENAME}$\" $\"%1$\"'

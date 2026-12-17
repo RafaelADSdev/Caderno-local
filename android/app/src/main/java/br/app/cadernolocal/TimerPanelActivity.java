@@ -157,7 +157,7 @@ public final class TimerPanelActivity extends Activity {
         controls.addView(end, flex(dp(50)));
         panel.addView(controls, -1, -2);
         LinearLayout footer = row();
-        footer.addView(button("Abrir Caderno", MUTED, 0, v -> {
+        footer.addView(button("Abrir Órbita", MUTED, 0, v -> {
             startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
         }), flex(dp(46)));

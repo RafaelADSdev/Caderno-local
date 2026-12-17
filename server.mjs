@@ -49,7 +49,7 @@ const files = new Map([
   ['/vendor/pdf.js', 'text/javascript'], ['/vendor/pdf.worker.js', 'text/javascript'],
   ['/dynamic-island.js', 'text/javascript'],
   ['/manifest.webmanifest', 'application/manifest+json'], ['/apple-touch-icon.png', 'image/png'],
-  ['/icon.svg', 'image/svg+xml'], ['/geist-latin.woff2', 'font/woff2'],
+  ['/orbita-maskable.png', 'image/png'], ['/icon.svg', 'image/svg+xml'], ['/geist-latin.woff2', 'font/woff2'],
 ]);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
@@ -255,7 +255,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     insertAction.run(digest(action), row.id, kind, now() + actionLife);
     const link = new URL(kind === 'verify' ? '/confirmar-email' : '/nova-senha', publicUrl);
     link.searchParams.set('codigo', action);
-    const subject = kind === 'verify' ? 'Confirme seu e-mail no Caderno Local' : 'Recupere seu acesso ao Caderno Local';
+    const subject = kind === 'verify' ? 'Confirme seu e-mail na Órbita' : 'Recupere seu acesso à Órbita';
     await sendMail({ address: row.email, subject, text: subject + '\n\n' + link.href + '\n\nEste link vale por 15 minutos.' });
   }
 
@@ -291,7 +291,7 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     }
     if (!underLimit(req.socket.remoteAddress + ':native-start', 50)) return json(res, 429, { error: 'Aguarde alguns minutos antes de tentar novamente.' });
     if (!secure || url.searchParams.getAll('provider').join(',') !== 'google' || !(await availableProviders()).includes('google')) {
-      return json(res, 404, { error: 'O Google ainda não está habilitado no Caderno.' });
+      return json(res, 404, { error: 'O Google ainda não está habilitado na Órbita.' });
     }
     const binding = token();
     const start = token();
@@ -322,11 +322,11 @@ export function createCadernoServer({ origin, database = ':memory:', sendMail, s
     destination.searchParams.set('grant', grant);
     return html(res, `<!doctype html><html lang="pt-BR"><head>
       <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>Voltar ao Caderno Local</title><link rel="stylesheet" href="/account.css">
+      <title>Voltar à Órbita</title><link rel="stylesheet" href="/account.css">
       <script src="/android-auth-return.js" defer></script></head>
       <body class="account-body"><main class="access-panel"><section class="access-content" aria-labelledby="open-caderno-title">
-        <header class="access-heading"><h2 id="open-caderno-title">Volte ao Caderno Local</h2></header>
-        <a class="access-button" data-return-caderno href="${destination.href}">Abrir o Caderno</a>
+        <header class="access-heading"><h2 id="open-caderno-title">Volte à Órbita</h2></header>
+        <a class="access-button" data-return-caderno href="${destination.href}">Abrir a Órbita</a>
       </section></main></body></html>`);
   }
 
@@ -682,5 +682,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const options = settings();
   const bindHost = process.env.CADERNO_BIND_HOST || '127.0.0.1';
   if (!['127.0.0.1', '0.0.0.0'].includes(bindHost)) throw new Error('Endereço interno do servidor inválido.');
-  createCadernoServer(options).listen(options.port, bindHost, () => console.log('Caderno Local: ' + options.origin));
+  createCadernoServer(options).listen(options.port, bindHost, () => console.log('Órbita: ' + options.origin));
 }

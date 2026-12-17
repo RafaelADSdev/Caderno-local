@@ -206,22 +206,22 @@ export function createLibrary({ db, publicUrl, secure, google, now, token, diges
   function finishPage(res, platform, outcome, grant = '') {
     if (platform === 'web') return redirect(res, `/inicio?biblioteca=${outcome}`);
     const messages = {
-      conectado: ['Falta só voltar ao Caderno', 'Toque em Abrir o Caderno para concluir a conexão do Google Drive na sua conta.'],
-      conta: ['Conta diferente', 'Esta autorização foi iniciada por outra conta do Caderno. Conecte o Drive pelo app, na conta que você usa.'],
-      permissao: ['Permissão não concedida', 'Marque o acesso ao Google Drive para o Caderno listar suas pastas. Tente conectar de novo pelo app.'],
-      expirado: ['O link expirou', 'Volte ao Caderno e toque em Conectar Google Drive novamente.'],
+      conectado: ['Falta só voltar à Órbita', 'Toque em Abrir a Órbita para concluir a conexão do Google Drive na sua conta.'],
+      conta: ['Conta diferente', 'Esta autorização foi iniciada por outra conta da Órbita. Conecte o Drive pelo app, na conta que você usa.'],
+      permissao: ['Permissão não concedida', 'Marque o acesso ao Google Drive para a Órbita listar suas pastas. Tente conectar de novo pelo app.'],
+      expirado: ['O link expirou', 'Volte à Órbita e toque em Conectar Google Drive novamente.'],
       limite: ['Muitas tentativas', 'Aguarde alguns minutos e tente de novo pelo app.'],
-      erro: ['Não foi possível conectar', 'Volte ao Caderno e tente conectar o Google Drive novamente.'],
+      erro: ['Não foi possível conectar', 'Volte à Órbita e tente conectar o Google Drive novamente.'],
     };
     const [title, description] = messages[outcome] ?? messages.erro;
     const destination = new URL('cadernolocal://drive/complete');
     if (grant) destination.searchParams.set('grant', grant);
     return html(res, `<!doctype html><html lang="pt-BR"><head>
       <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>${title} · Caderno Local</title><link rel="stylesheet" href="/account.css"></head>
+      <title>${title} · Órbita</title><link rel="stylesheet" href="/account.css"></head>
       <body class="account-body"><main class="access-panel"><section class="access-content" aria-labelledby="drive-title">
         <header class="access-heading"><h2 id="drive-title">${title}</h2><p>${description}</p></header>
-        <a class="access-button" href="${destination.href}">Abrir o Caderno</a>
+        <a class="access-button" href="${destination.href}">Abrir a Órbita</a>
       </section></main></body></html>`);
   }
 

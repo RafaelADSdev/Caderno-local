@@ -78,7 +78,7 @@ const mapPoints = [
   { module: 'clients', x: 24, y: 60 }, { module: 'invoices', x: 76, y: 85 },
 ];
 const mapCaptions = [
-  'Arraste de um módulo até o próximo. No Caderno, tudo conversa.',
+  'Arraste de um módulo até o próximo. Na Órbita, tudo conversa.',
   'Cada meta fica ligada aos projetos que levam até ela.',
   'O projeto do cliente fica junto do contato.',
   'Cada cliente guarda os próprios projetos e cobranças.',
@@ -225,7 +225,7 @@ export function mountOnboarding(shell, options) {
   function modules() {
     return `${description('Escolha o que quer ver no seu dia a dia.')}
       ${choices([['all', 'Tudo'], ['recommended', 'Só o essencial'], ['none', 'Limpar']], 'modules', modulePreset())}
-      <div class="onboarding-modules" role="group" aria-label="Módulos do Caderno">${allModules.map((id) => `<button type="button" data-welcome="module" data-choice="${id}" aria-pressed="${!prefs.hiddenModules.has(id)}">${moduleIcon(id)}<span>${html(moduleLabels[id])}</span></button>`).join('')}</div>
+      <div class="onboarding-modules" role="group" aria-label="Módulos da Órbita">${allModules.map((id) => `<button type="button" data-welcome="module" data-choice="${id}" aria-pressed="${!prefs.hiddenModules.has(id)}">${moduleIcon(id)}<span>${html(moduleLabels[id])}</span></button>`).join('')}</div>
       ${primary(moduleAction())}`;
   }
   function modulePreset() {
@@ -272,7 +272,7 @@ export function mountOnboarding(shell, options) {
   function climate() {
     const choices = Object.entries(climates).filter(([key]) => !legacyClimates.has(key) || key === prefs.climate);
     return `${description(climateCaption())}
-      <div class="onboarding-climates" role="group" aria-label="Temas do Caderno">${choices.map(([key, [label]]) => `<button type="button" data-welcome="climate" data-choice="${key}" data-climate="${climatePalette(key)}" aria-pressed="${key === prefs.climate}"><i></i><i></i><span>${label}</span></button>`).join('')}</div>${primary()}`;
+      <div class="onboarding-climates" role="group" aria-label="Temas da Órbita">${choices.map(([key, [label]]) => `<button type="button" data-welcome="climate" data-choice="${key}" data-climate="${climatePalette(key)}" aria-pressed="${key === prefs.climate}"><i></i><i></i><span>${label}</span></button>`).join('')}</div>${primary()}`;
   }
   function climateCaption() { return `${climates[prefs.climate][0]}. O app inteiro muda junto.`; }
   function climatePalette(key) {
@@ -581,7 +581,7 @@ export function mountOnboarding(shell, options) {
       fields = capture(sections[step]);
       preview = step === 4 ? `<div class="onboarding-small-logo">${logo}</div>` : card('0%', 'O começo da sua meta');
     } else if (step === 5) {
-      fields = description('Sua primeira tarefa já está no caderno.') + primary();
+      fields = description('Sua primeira tarefa já está na Órbita.') + primary();
       preview = card('Tarefas', `○　${html(draft.task)}`);
     } else if (step === 7) {
       fields = description('Pronto para começar a acompanhar seu progresso.') + primary();
@@ -595,7 +595,7 @@ export function mountOnboarding(shell, options) {
     else if (step === 14) { fields = climate(); preview = climatePreview(); background.shift = climateWaveShift(prefs.climate, prefs.shift); }
     else if (step === 15) { fields = typography(); preview = '<span class="onboarding-type">Aa</span>'; }
     else if (step === 16) {
-      fields = description('Você pode continuar ajustando o caderno depois.');
+      fields = description('Você pode continuar ajustando a Órbita depois.');
       preview = `<div class="onboarding-suggestions">${[card('Capa do início', 'A cor que você escolheu'), card('Módulos', 'Mostre o que é útil no dia a dia'), card('Atalhos', 'Acesse suas áreas principais'), card('Aparência', 'Troque cores e temas')].join('')}</div>`;
     } else if (step === 17) { fields = currency(); preview = currencyPreview(); }
     else if (step === 18) fields = profile();

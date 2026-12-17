@@ -170,8 +170,8 @@ final class LiveIslandNotifier {
         prepareChannel(context);
 
         String kind = clamp(data.optString("kind", "ambient"), 24);
-        String title = clamp(data.optString("title", "Caderno Local").trim(), 120);
-        if (title.isEmpty()) title = "Caderno Local";
+        String title = clamp(data.optString("title", "Órbita").trim(), 120);
+        if (title.isEmpty()) title = "Órbita";
         String subtitle = clamp(data.optString("subtitle", "").trim(), 200);
         String chip = clamp(data.optString("chip", "").trim(), 12);
         String timerMode = clamp(data.optString("timerMode", "none"), 16);
@@ -385,7 +385,7 @@ final class LiveIslandNotifier {
                 case "focus" -> "Foco";
                 case "workout" -> "Treino";
                 case "pinned" -> "Agora";
-                default -> "Caderno";
+                default -> "Órbita";
             };
             JSONObject textInfo = new JSONObject()
                     .put("frontTitle", kindLabel)

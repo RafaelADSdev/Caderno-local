@@ -176,7 +176,7 @@ export function resolveIslandState({
     kind: 'ambient',
     subkind: 'summary',
     badge: 'RESUMO RÁPIDO',
-    title: 'Ilha do Caderno',
+    title: 'Ilha da Órbita',
     subtitle: `${pendingTasks} ${pendingTasks === 1 ? 'tarefa' : 'tarefas'} · ${habitsDone}/${habitsTotal} hábitos`,
     chip: litersLabel,
     clock: '',
