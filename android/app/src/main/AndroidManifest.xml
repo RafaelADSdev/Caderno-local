@@ -36,6 +36,14 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:exported="false" />
+        <activity
+            android:name=".CapturePanelActivity"
+            android:theme="@style/TimerPanelTheme"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false" />
         <activity-alias
             android:name=".AccountCallback"
             android:enabled="${accountCallbackEnabled}"

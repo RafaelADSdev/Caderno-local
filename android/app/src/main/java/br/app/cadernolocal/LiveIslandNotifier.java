@@ -355,7 +355,7 @@ final class LiveIslandNotifier {
         return runningCard;
     }
 
-    private static Bitmap sessionIcon(Context context, int symbol, boolean workout) {
+    static Bitmap sessionIcon(Context context, int symbol, boolean workout) {
         Bitmap image = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(image);
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
