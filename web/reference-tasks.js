@@ -42,7 +42,7 @@ function quickEntry(options, html) {
   return `<div class="reference-task-entry">
     <form id="ref-task-quick" class="reference-task-quick">
       <button type="submit" aria-label="Adicionar tarefa" title="Adicionar tarefa">${referenceModuleIcon('add')}</button>
-      <input type="text" name="capture" aria-label="Adicionar tarefa com captura rápida" maxlength="250" placeholder="Adicionar tarefa...  use #tag, !alta, amanhã" required autocomplete="off">
+      <input type="text" name="capture" aria-label="Adicionar tarefa com captura rápida" maxlength="250" placeholder="Adicionar tarefa… #tag !alta amanhã" required autocomplete="off">
     </form>
     <div class="reference-task-segments" role="group" aria-label="Ordenar tarefas">
       ${optionButtons('order', orders.map(([value, glyph, label]) => [value,

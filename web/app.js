@@ -532,16 +532,90 @@ function searchableText(value) {
   return value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
 }
 
+function noteWords(body = '') {
+  return (body.match(/\S+/g) ?? []).length;
+}
+
+function noteReadingTime(body = '') {
+  const words = noteWords(body);
+  return words ? `${Math.max(1, Math.round(words / 200))} min de leitura` : 'Sem texto';
+}
+
+function noteBodyMarkup(body = '') {
+  const kinds = [['ul', /^\s*[-*•]\s+/], ['ol', /^\s*\d+[.)]\s+/]];
+  const parts = [];
+  let group = null;
+  const flush = () => {
+    if (!group) return;
+    parts.push(group.kind === 'p'
+      ? `<p>${group.lines.map(html).join('<br>')}</p>`
+      : `<${group.kind}>${group.lines.map((line) => `<li>${html(line)}</li>`).join('')}</${group.kind}>`);
+    group = null;
+  };
+  for (const line of body.replace(/\r\n?/g, '\n').split('\n')) {
+    if (!line.trim()) { flush(); continue; }
+    const heading = line.match(/^\s*#{1,3}\s+(.+)/);
+    if (heading) { flush(); parts.push(`<h3>${html(heading[1])}</h3>`); continue; }
+    const [kind, pattern] = kinds.find(([, test]) => test.test(line)) ?? ['p'];
+    const text = pattern ? line.replace(pattern, '') : line;
+    if (group?.kind !== kind) { flush(); group = { kind, lines: [] }; }
+    group.lines.push(text);
+  }
+  flush();
+  return parts.join('');
+}
+
+const noteReaderSizeKey = preference('leitura-notas');
+let noteReaderSize = Math.min(3, Math.max(0, Number(localStorage.getItem(noteReaderSizeKey) ?? 1) || 0));
+
+function openNoteReader(note) {
+  if (dialog.open) dialog.close();
+  dialog.className = 'dialog dialog-note-reader';
+  dialog.dataset.readerSize = String(noteReaderSize);
+  const words = noteWords(note.body);
+  dialog.innerHTML = `<article class="note-reader" aria-labelledby="note-reader-title">
+    <header class="note-reader-bar">
+      <button type="button" class="note-reader-back" data-action="close-dialog" aria-label="Fechar leitura">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span>Notas</span>
+      </button>
+      <div class="note-reader-size" role="group" aria-label="Tamanho do texto">
+        <button type="button" data-action="note-reader-size" data-value="-1" aria-label="Diminuir texto"${noteReaderSize === 0 ? ' disabled' : ''}>A<small>−</small></button>
+        <button type="button" data-action="note-reader-size" data-value="1" aria-label="Aumentar texto"${noteReaderSize === 3 ? ' disabled' : ''}>A<small>+</small></button>
+      </div>
+    </header>
+    <div class="note-reader-scroll" tabindex="0">
+      <p class="note-reader-meta">Atualizada em ${dateLabel(note.updated)} · ${noteReadingTime(note.body)}${words ? ` · ${words} ${words === 1 ? 'palavra' : 'palavras'}` : ''}</p>
+      <h2 id="note-reader-title">${html(note.title)}</h2>
+      ${note.image ? `<img class="note-reader-image" src="${html(note.image)}" alt="Imagem anexada à nota">` : ''}
+      <div class="note-reader-body">${note.body ? noteBodyMarkup(note.body) : '<p class="note-reader-empty">Esta nota ainda não tem texto.</p>'}</div>
+    </div>
+    <footer class="note-reader-actions">
+      <button type="button" class="button button-secondary" data-action="copy-note" data-id="${html(note.id)}">Copiar</button>
+      <button type="button" class="delete-button" data-action="delete" data-collection="notes" data-id="${html(note.id)}">Excluir</button>
+      <button type="button" class="button button-primary" data-action="edit" data-collection="notes" data-id="${html(note.id)}">Editar</button>
+    </footer>
+  </article>`;
+  submitDialog = null;
+  dialog.showModal();
+  dialog.querySelector('.note-reader-scroll').focus({ preventScroll: true });
+}
+
 function notesList() {
   const query = searchableText(noteQuery.trim());
   const rows = state.notes.filter((note) => searchableText(`${note.title} ${note.body}`).includes(query));
   if (!rows.length) return query ? empty('Nenhuma nota encontrada', 'Tente buscar por outra palavra.') : empty('Comece uma anotação', 'Crie uma nota para guardar uma ideia ou lista.');
   return `<div class="notes-grid">${rows.map((note) => `<article class="note-card">
-    <h2 class="record-title">${html(note.title)}</h2>
-    ${note.body ? `<p class="note-preview">${html(note.body)}</p>` : ''}
+    <button type="button" class="note-open" data-action="read-note" data-id="${html(note.id)}" aria-label="Ler a nota ${html(note.title)}">
+      <span class="record-title note-title">${html(note.title)}</span>
+      ${note.body ? `<span class="note-preview">${html(note.body)}</span>` : ''}
+    </button>
     ${note.image ? `<img class="record-attachment" src="${html(note.image)}" alt="Imagem anexada" loading="lazy">` : ''}
-    <p class="record-meta">Atualizada em ${dateLabel(note.updated)}</p>
-    ${recordActions('notes', note)}
+    <p class="record-meta">Atualizada em ${dateLabel(note.updated)} · ${noteReadingTime(note.body)}</p>
+    <div class="record-actions actions note-actions">
+      <button type="button" class="button button-primary note-read" data-action="read-note" data-id="${html(note.id)}" aria-label="Ler ${html(note.title)}">Ler</button>
+      <button type="button" class="button button-secondary" data-action="edit" data-collection="notes" data-id="${html(note.id)}" aria-label="Editar ${html(note.title)}">Editar</button>
+      <button type="button" class="delete-button" data-action="delete" data-collection="notes" data-id="${html(note.id)}" aria-label="Excluir ${html(note.title)}">Excluir</button>
+    </div>
   </article>`).join('')}</div>`;
 }
 
@@ -2160,6 +2234,30 @@ document.addEventListener('click', async (event) => {
     return;
   }
   const record = collection && state[collection]?.find((row) => row.id === id);
+  if (action === 'read-note') {
+    const note = state.notes.find((row) => row.id === id);
+    if (note) openNoteReader(note);
+    return;
+  }
+  if (action === 'note-reader-size' && ['-1', '1'].includes(value)) {
+    noteReaderSize = Math.min(3, Math.max(0, noteReaderSize + Number(value)));
+    try { localStorage.setItem(noteReaderSizeKey, String(noteReaderSize)); } catch {}
+    dialog.dataset.readerSize = String(noteReaderSize);
+    for (const control of dialog.querySelectorAll('[data-action="note-reader-size"]')) {
+      control.disabled = control.dataset.value === '-1' ? noteReaderSize === 0 : noteReaderSize === 3;
+    }
+    return;
+  }
+  if (action === 'copy-note') {
+    const note = state.notes.find((row) => row.id === id);
+    if (!note) return;
+    try {
+      await navigator.clipboard.writeText(note.body ? `${note.title}\n\n${note.body}` : note.title);
+      notify('Nota copiada.');
+    } catch { notify('Não foi possível copiar a nota.', true); }
+    return;
+  }
+  if (['edit', 'delete'].includes(action) && record && dialog.open && dialog.classList.contains('dialog-note-reader')) dialog.close();
   if (action === 'add') return editRecord(collection, undefined, value,
     button.dataset.eventDate ?? button.dataset.date ?? (collection === 'events' && view === 'events' ? calendarOptions.selected : ''),
     button.dataset.eventTime);

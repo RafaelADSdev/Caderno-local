@@ -107,6 +107,8 @@ const iconPaths = {
   baby: '<circle cx="12" cy="12" r="8"/><path d="M12 4c-2 1-2 4 .5 4M9 14c1.5 2 4.5 2 6 0m-6-3h.01m6 0h.01"/>',
   health: '<path d="M4 13H8l2-4 2 6 2-3h6M12 20 4.8 12.8A5 5 0 1 1 12 6a5 5 0 1 1 7.2 6.8Z"/>',
   training: '<path d="M4 9v6m3-8v10m10-10v10m3-8v6M7 12h10"/>',
+  mobility: '<circle cx="12" cy="4.5" r="1.75"/><path d="M5 9.5 12 8l7 1.5M12 8v5.5m0 0L8.5 21m3.5-7.5 3.5 7.5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   studies: '<path d="m2 9 10-5 10 5-10 5zm4 2v5c3 3 9 3 12 0v-5m4-2v7"/>',
   reading: '<path d="M12 7c-2-3-6-3-9-2v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-3-1-7-1-9 2zm0 0v13"/>',
   media: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
@@ -299,8 +301,8 @@ function recordTable(id, rows, { state, html, money, today, actions }) {
           ? [html(row.company || '—'), contacts.length ? contacts.join('<br>') : '—']
           : [html(clientNames.get(row.client) || '—'), html(project || '—'), dateText(row.date), html(money(row.cents))];
         return `<tr><th scope="row"><strong>${html(row.title)}</strong>${details}${linkedText}</th>
-          ${cells.map((cell) => `<td>${cell}</td>`).join('')}
-          <td><span class="collection-state"${status === 'Vencida' ? ' data-overdue' : ''}>${html(status)}</span></td><td>${actions(id, row)}</td>
+          ${cells.map((cell, index) => `<td data-label="${heading[index + 1]}"${cell === '—' ? ' data-empty' : ''}>${cell}</td>`).join('')}
+          <td data-label="Estado"><span class="collection-state"${status === 'Vencida' ? ' data-overdue' : ''}>${html(status)}</span></td><td class="collection-table-actions">${actions(id, row)}</td>
         </tr>`;
       }).join('')}</tbody>
     </table>
@@ -576,19 +578,38 @@ function trainingView({ state, html, today, moduleRecord, controls, actions, wor
   const recent = rows.filter((row) => row.date >= startKey && row.date <= today);
   const items = tab === 'analysis' ? recent : tab === 'history' ? rows : rows.filter((row) => trainingBuckets[tab]?.includes(row.category));
   const action = addButton('training', 'Registrar treino');
-  const liveAction = workoutSession?.active ? '' : `<button type="button" class="button button-secondary" data-action="workout-start" data-value="${tab === 'Cardio' ? 'Cardio' : tab === 'Mobilidade' ? 'Mobilidade' : 'Musculação'}">${icon('training')} Treino ao vivo</button>`;
+  const preferred = tab === 'Cardio' || tab === 'Mobilidade' ? tab : 'Musculação';
   const cardioAction = `<button type="button" class="button button-secondary collection-training-cardio" data-action="add"
     data-collection="training" data-value="cardio">${icon('health')} Registrar cardio</button>`;
-  const liveBanner = workoutSession?.active ? `<section class="collection-subpanel collection-workout-live" aria-label="Treino em andamento">
+  const weekStart = weekMonday(today).toISOString().slice(0, 10);
+  const weekSessions = rows.filter((row) => row.date >= weekStart && row.date <= today).length;
+  const lastSession = rows.find((row) => row.date <= today);
+  const startOptions = [['Musculação', 'training', 'Força e hipertrofia'], ['Cardio', 'health', 'Corrida, bike, natação'], ['Mobilidade', 'mobility', 'Alongamento e yoga']];
+  const startPanel = workoutSession?.active ? '' : `<section class="training-start" aria-labelledby="training-start-heading">
+    <div class="training-start-copy">
+      <span class="training-start-eyebrow">${weekSessions ? `${weekSessions} ${weekSessions === 1 ? 'treino' : 'treinos'} nesta semana` : 'Nenhum treino nesta semana'}</span>
+      <h2 id="training-start-heading">Treino ao vivo</h2>
+      <p>Escolha o tipo e o cronômetro começa na hora, inclusive na ilha do celular.${lastSession ? ` Último treino: ${html(lastSession.title)}, ${html(dateText(lastSession.date))}.` : ''}</p>
+    </div>
+    <div class="training-start-options" role="group" aria-label="Iniciar treino ao vivo">
+      ${startOptions.map(([value, symbol, caption]) => `<button type="button" class="training-start-option" data-action="workout-start" data-value="${value}"${value === preferred ? ' data-preferred' : ''}>
+        <span class="training-start-icon">${icon(symbol)}</span>
+        <span class="training-start-label"><strong>${value}</strong><small>${caption}</small></span>
+        <span class="training-start-play">${icon('play')}</span>
+      </button>`).join('')}
+    </div>
+    <div class="training-start-more"><span>Já treinou hoje?</span>${cardioAction}</div>
+  </section>`;
+  const liveBanner = workoutSession?.active ? `<section class="collection-subpanel collection-workout-live" aria-label="Treino em andamento"${workoutSession.running ? ' data-running' : ''}>
     <div class="collection-workout-live-info">
-      <span class="collection-workout-live-badge">${workoutSession.running ? 'Treino ao vivo' : 'Treino pausado'}</span>
+      <span class="collection-workout-live-badge"><i aria-hidden="true"></i>${workoutSession.running ? 'Treino ao vivo' : 'Treino pausado'}</span>
       <strong>${html(workoutSession.category || 'Treino livre')}</strong>
     </div>
     <p class="collection-workout-clock" data-workout-clock>${formatIslandClock(workoutElapsedSeconds(workoutSession))}</p>
-    <div class="collection-actions">
+    <div class="collection-workout-controls">
       <button type="button" class="button button-secondary" data-action="workout-toggle">${workoutSession.running ? 'Pausar' : 'Retomar'}</button>
       <button type="button" class="button collection-action" data-action="workout-finish">Finalizar e registrar</button>
-      <button type="button" class="button button-secondary" data-action="workout-cancel">Cancelar</button>
+      <button type="button" class="collection-workout-cancel" data-action="workout-cancel">Cancelar treino</button>
     </div>
   </section>` : '';
   const totals = (key) => recent.reduce((sum, row) => sum + row[key], 0);
@@ -603,9 +624,9 @@ function trainingView({ state, html, today, moduleRecord, controls, actions, wor
   const content = items.length ? recordList('training', items, 'list', renderRecord)
     : emptyBlock({ title: layouts.training.empty[0], description: layouts.training.empty[1], symbol: 'training', action: tab === 'Cardio' ? cardioAction : action });
   return `<div class="collection-module" data-module="training">
-    ${header({ label: 'Academia', description: 'Registre suas sessões e acompanhe a evolução dos treinos.', symbol: 'training', actions: action + liveAction + cardioAction })}
-    ${liveBanner}
-    <div class="collection-toolbar">${tabs(choices, tab, 'Seções de academia', html)}</div>
+    ${header({ label: 'Academia', description: 'Registre suas sessões e acompanhe a evolução dos treinos.', symbol: 'training', actions: action })}
+    ${liveBanner}${startPanel}
+    <div class="collection-toolbar collection-training-tabs">${tabs(choices, tab, 'Seções de academia', html)}</div>
     ${progress}${tab === 'analysis' ? renderTrainingAnalysis({ rows, recent, today, period, selected: controls.strengthExercise, html }) : ''}${content}
   </div>`;
 }
