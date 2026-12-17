@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/RafaelADSdev/Orbita/releases/download/v1.9.0/Orbita-1.9.0-Windows-x64.exe"><strong>Baixar para Windows</strong></a> ·
-  <a href="https://github.com/RafaelADSdev/Orbita/releases/download/v1.10.0/Orbita-1.10.0-Android.apk"><strong>Baixar para Android</strong></a> ·
+  <a href="https://github.com/RafaelADSdev/Orbita/releases/download/v1.11.0/Orbita-1.11.0-Android.apk"><strong>Baixar para Android</strong></a> ·
   <a href="https://caderno.srv1113578.stayx.cloud/login"><strong>Abrir no navegador</strong></a>
 </p>
 
